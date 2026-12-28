@@ -6,6 +6,8 @@ import { ETAPAS, OBJETIVOS, calcularPorcion, mejorCompra } from '../lib/calculad
 import { pesos } from '../lib/pedido.js'
 import { Titulo } from './Piezas.jsx'
 
+// Los paquetes son de Res + Pollo o de Pollo + Omega.
+const delPaquete = { res: /^pk\d+$/, pollo: /-pollo$/ }
 const conPrecio = PRODUCTOS.filter((p) => p.tipo === 'formula' && p.variantes.length)
 const paquetes = PRODUCTOS.filter((p) => p.tipo === 'paquete').flatMap((p) => p.variantes)
 const num = (n) => Math.round(n).toLocaleString('es-MX')
@@ -23,7 +25,7 @@ export default function Calculadora({ perro, setPerro, sumar }) {
   const fija = etapa.cachorro || etapa.cuidado || !etapa.factor
   const usaMeta = !fija && metas[perro.objetivo] !== undefined
   const elegido = conPrecio.find((p) => p.id === formula)
-  const compra = r.gramos && mejorCompra((r.gramos * plazo) / 1000, formula === 'res' ? [...paquetes, ...elegido.variantes] : elegido.variantes)
+  const compra = r.gramos && mejorCompra((r.gramos * plazo) / 1000, [...paquetes.filter((v) => delPaquete[formula]?.test(v.id)), ...elegido.variantes])
   const dias = compra && Math.floor((compra.kg * 1000) / r.gramos)
   const barras = r.gramos && !fija && OBJETIVOS.map((o) => ({ ...o, g: calcularPorcion({ ...base, objetivo: o.id, meta: metas[o.id] }, CONFIG.kcalPorKg).gramos })).filter((o) => o.g)
   const tope = barras && Math.max(...barras.map((b) => b.g))

@@ -17,10 +17,8 @@ export async function cargarTienda() {
   if (a.error || p.error) return false
   const x = a.data
   Object.assign(CONFIG, {
-    maximoEnvio: +x.maximo_envio, descuentoEnvio: +x.descuento_envio, extraRegistro: +x.extra_registro, descuentoGrande: +x.descuento_grande,
-    descuentoForaneo: +x.descuento_foraneo, compraGrandeKg: +x.compra_grande_kg, comprasPorMes: x.compras_por_mes, diasAvisoAntes: x.dias_aviso_antes,
-    municipio: x.municipio, lluvia: x.lluvia, festivo: x.festivo,
-    didi: x.didi_base === null ? null : { minimo: +x.didi_minimo, base: +x.didi_base, porKm: +x.didi_por_km },
+    envioFijo: +x.envio_fijo, envioGratisKg: +x.envio_gratis_kg, compraMinima: +x.compra_minima, descuentoGrande: +x.descuento_grande,
+    compraGrandeKg: +x.compra_grande_kg, comprasPorMes: x.compras_por_mes, diasAvisoAntes: x.dias_aviso_antes, municipio: x.municipio,
   })
   const porId = Object.fromEntries(p.data.map((v) => [v.id, { precio: +v.precio, kg: +v.kg, agotado: !v.disponible }]))
   for (const v of [...PRODUCTOS.flatMap((q) => q.variantes), ...Object.values(VARIANTES)]) Object.assign(v, porId[v.id])

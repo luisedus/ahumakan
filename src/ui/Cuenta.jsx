@@ -9,9 +9,9 @@ const ESTADO = { pendiente: 'Por confirmar', confirmado: 'Confirmado', entregado
 
 export const Recompensas = () => (
   <ul className="recompensas">
-    <li><b>{pct(CONFIG.descuentoEnvio + CONFIG.extraRegistro)} menos en tu envío</b>, en lugar de {pct(CONFIG.descuentoEnvio)}</li>
-    <li><b>{pct(CONFIG.descuentoGrande)} de descuento</b> en compras de {CONFIG.compraGrandeKg} kg o más con envío gratis</li>
-    <li><b>Tu historial y tus beneficios</b> en cualquier celular</li>
+    <li><b>{pct(CONFIG.descuentoGrande)} de descuento</b> en compras de {CONFIG.envioGratisKg} kg o más, además del envío gratis</li>
+    <li><b>Tu historial y los datos de tu perro</b> en cualquier celular</li>
+    <li><b>Repite tu pedido</b> con un toque</li>
   </ul>
 )
 
@@ -28,7 +28,7 @@ function Entrar({ cuenta }) {
   if (enviado) return <div className="cuerpo"><h3>Revisa tu correo</h3><p>Te mandamos un enlace a <b>{correo}</b>. Ábrelo en este celular y listo, sin contraseña.</p><p>Si no lo ves, busca en correo no deseado.</p><button type="button" className="boton borde" onClick={() => setEnviado(false)}>Usar otro correo</button></div>
   return (
     <form className="cuerpo" onSubmit={enviar}>
-      <h3>Regístrate y paga menos</h3>
+      <h3>Regístrate y gana más</h3>
       <Recompensas />
       <label className="campo" htmlFor="correo">Tu correo<input id="correo" type="email" required autoComplete="email" value={correo} onChange={(e) => setCorreo(e.target.value)} /></label>
       <button className="boton">Enviarme el enlace</button>

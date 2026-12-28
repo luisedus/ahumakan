@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CAMBIO, VARIANTES, foto } from './datos.js'
 import { CONFIG } from './config.js'
-import { TRAMOS, compraParaGratis, nivelCliente } from './lib/envio.js'
+import { nivelCliente } from './lib/envio.js'
 import { useGuardado } from './lib/guardado.js'
 import { cargarTienda } from './lib/bd.js'
 import { useCuenta } from './lib/cuenta.js'
@@ -19,11 +19,11 @@ const lineas = (c) => resumen(c, VARIANTES).lineas.map((l) => `${l.cantidad} × 
 
 const Preparacion = () => (
   <section id="preparacion" className="seccion">
-    <Titulo texto="Descongélalo en el refrigerador de 12 a 24 horas y elige cómo dárselo.">Cómo prepararlo</Titulo>
+    <Titulo texto="Descongélalo en el refrigerador 12 horas antes y elige cómo dárselo.">Cómo prepararlo</Titulo>
     <div className="preparar">
       <article className="tarjeta"><img src={foto('cruda')} alt="Plato con alimento crudo" loading="lazy" /><div><h3>Crudo (BARF)</h3><p>Descongela y sirve frío.</p></div></article>
       <article className="tarjeta"><img src={foto('cocinada')} alt="Alimento sellándose en un sartén" loading="lazy" /><div><h3>Cocinado</h3><p>Sellado ligero de 3 a 5 minutos, sin condimentos.</p></div></article>
-      <article className="tarjeta guardar"><h3>Guárdalo bien</h3><p><b>-18 °C</b>Congelado, hasta 6 meses</p><p><b>0 a 4 °C</b>Refrigerado, hasta 4 días</p></article>
+      <article className="tarjeta guardar"><h3>Guárdalo bien</h3><p><b>-18 °C</b>Congelado, hasta 6 meses</p><p><b>0 a 4 °C</b>Refrigerado, hasta 4 días</p><p>Cuando abras una bolsa, baja la siguiente al refrigerador, si se la acaba en esos 4 días.</p></article>
     </div>
     <p className="nota">Lleva carne cruda: lávate las manos y lava el plato, los utensilios y la superficie después de servir.</p>
   </section>
@@ -62,7 +62,6 @@ export default function App() {
   const suyos = cuenta.registrado ? cuenta.pedidos.filter((p) => p.estado !== 'cancelado') : pedidos
   const ultimo = suyos.at(-1) || pedidos.at(-1)
   const repetir = (c) => { setCarrito(c); setAbierto('pedido') }
-  const minimo = compraParaGratis(TRAMOS[0].costo, CONFIG)
   const real = { ...nivelCliente(cuenta.registrado ? suyos.filter((p) => p.estado !== 'pendiente') : pedidos, CONFIG), registrado: cuenta.registrado }
   const nivel = prueba ? { ...real, [prueba]: true } : real
   const compra = { carrito, poner }
@@ -92,7 +91,7 @@ export default function App() {
       <Montanas atras="#5d8468" frente="#12402a" />
       <footer><img src={foto('logo')} alt="" /><p className="lema">Juntos, más allá del camino</p><p>Entregas en todo Aguascalientes<br /><a href={`https://wa.me/${CONFIG.whatsapp}`} target="_blank" rel="noreferrer">WhatsApp {CONFIG.telefono}</a><br /><a href={`https://www.tiktok.com/@${CONFIG.tiktok}`} target="_blank" rel="noreferrer">TikTok @{CONFIG.tiktok}</a></p></footer>
       <div className={'fijo' + (r.piezas ? ' lleno' : '')}>
-        {r.piezas > 0 && <button type="button" className="barra" onClick={() => setAbierto('pedido')}><span><b>{pesos(r.subtotal)}</b>{r.subtotal < minimo ? `Te faltan ${pesos(minimo - r.subtotal)} para envío gratis cerca` : 'Puedes tener envío gratis'}</span><i>Ver pedido</i></button>}
+        {r.piezas > 0 && <button type="button" className="barra" onClick={() => setAbierto('pedido')}><span><b>{pesos(r.subtotal)}</b>{r.kg < CONFIG.envioGratisKg ? `Te faltan ${CONFIG.envioGratisKg - r.kg} kg para envío gratis` : 'Tu envío es gratis'}</span><i>Ver pedido</i></button>}
         <button type="button" className="boton dudas" onClick={() => setAbierto('dudas')}>¿Dudas?</button>
       </div>
       {abierto === 'pedido' && <Pedido {...compra} datos={datos} setDatos={setDatos} perro={perro} nivel={nivel} prueba={prueba} setPrueba={setPrueba} cerrar={() => setAbierto(null)} abrirCuenta={() => setAbierto('cuenta')} registrar={(p) => p ? setPedidos((l) => [...l, { ...p, fecha: Date.now() }]) : cuenta.cargar().catch(() => {})} />}

@@ -11,23 +11,24 @@ grant execute on all functions in schema pg_temp to anon, authenticated;
 
 -- Invitado: puede pedir, no puede leer pedidos ni clientes.
 set local role anon; select pg_temp.soy(null);
-select public.crear_pedido('{"id":"10000000-0000-4000-8000-000000000001","nombre":"Invitada","telefono":"449 111 2233","entrega":"activa","km":2,"municipio":"Aguascalientes","direccion":"Calle 1","productos":{"res-1":2},"precio":1,"total":1,"estado":"confirmado"}');
-select public.crear_pedido('{"id":"10000000-0000-4000-8000-000000000001","nombre":"Invitada","telefono":"4491112233","entrega":"activa","km":2,"productos":{"res-1":9}}');
+select public.crear_pedido('{"id":"10000000-0000-4000-8000-000000000001","nombre":"Invitada","telefono":"449 111 2233","entrega":"domicilio","municipio":"Aguascalientes","direccion":"Calle 1","productos":{"res-1":5},"precio":1,"total":1,"estado":"confirmado"}');
+select public.crear_pedido('{"id":"10000000-0000-4000-8000-000000000001","nombre":"Invitada","telefono":"4491112233","entrega":"domicilio","productos":{"res-1":9}}');
 select pg_temp.niega('select * from public.pedidos', 'invitado lee pedidos');
 select pg_temp.niega('select * from public.clientes', 'invitado lee clientes');
 select pg_temp.niega($$select public.crear_pedido('{"id":"10000000-0000-4000-8000-000000000009","nombre":"X","telefono":"123","entrega":"punto","productos":{"res-1":1}}')$$, 'teléfono corto');
 select pg_temp.niega($$select public.crear_pedido('{"id":"10000000-0000-4000-8000-000000000009","nombre":"X","telefono":"4491112233","entrega":"punto","productos":{"res-1":-5}}')$$, 'cantidad negativa');
 select pg_temp.niega($$select public.crear_pedido('{"id":"10000000-0000-4000-8000-000000000009","nombre":"X","telefono":"4491112233","entrega":"punto","productos":{"nada":1}}')$$, 'producto inexistente');
 select pg_temp.niega($$insert into public.comentarios (nombre, estrellas, texto) values ('X',5,'x')$$, 'invitado comenta directo');
+select pg_temp.niega($$select public.crear_pedido('{"id":"10000000-0000-4000-8000-000000000009","nombre":"X","telefono":"4491112233","entrega":"domicilio","municipio":"Aguascalientes","productos":{"res-1":4}}')$$, 'domicilio bajo el mínimo');
 select pg_temp.niega('select cliente_id from public.comentarios', 'cliente_id de comentarios');
 reset role;
-select pg_temp.ok((select subtotal=120 and envio=20 and descuento=0 and total=140 and estado='pendiente' and cliente_id is null and telefono='4491112233' from public.pedidos where id='10000000-0000-4000-8000-000000000001'), 'pedido de invitado');
+select pg_temp.ok((select subtotal=300 and envio=30 and descuento=0 and total=330 and estado='pendiente' and cliente_id is null and telefono='4491112233' from public.pedidos where id='10000000-0000-4000-8000-000000000001'), 'pedido de invitado');
 
 -- Ana, registrada: 65 % menos de envío, y 5 % menos en compra grande con envío gratis.
 set local role authenticated; select pg_temp.soy('a0000000-0000-4000-8000-000000000001');
-select public.crear_pedido('{"id":"20000000-0000-4000-8000-000000000001","nombre":"Ana","telefono":"4492223344","entrega":"activa","km":2,"municipio":"Aguascalientes","direccion":"Calle 2","productos":{"res-1":2}}');
-select public.crear_pedido('{"id":"20000000-0000-4000-8000-000000000002","nombre":"Ana","telefono":"4492223344","entrega":"activa","km":2,"municipio":"Aguascalientes","direccion":"Calle 2","productos":{"pk10":1},"avisar":true,"gramos_dia":500}');
-select pg_temp.ok((select envio=14 and descuento=0 from public.pedidos where id='20000000-0000-4000-8000-000000000001'), 'envío registrado');
+select public.crear_pedido('{"id":"20000000-0000-4000-8000-000000000001","nombre":"Ana","telefono":"4492223344","entrega":"domicilio","municipio":"Aguascalientes","direccion":"Calle 2","productos":{"res-1":5}}');
+select public.crear_pedido('{"id":"20000000-0000-4000-8000-000000000002","nombre":"Ana","telefono":"4492223344","entrega":"domicilio","municipio":"Aguascalientes","direccion":"Calle 2","productos":{"pk10":1},"avisar":true,"gramos_dia":500}');
+select pg_temp.ok((select envio=30 and descuento=0 from public.pedidos where id='20000000-0000-4000-8000-000000000001'), 'envío registrado');
 select pg_temp.ok((select envio=0 and descuento=29.5 and total=560.5 from public.pedidos where id='20000000-0000-4000-8000-000000000002'), 'compra grande');
 select pg_temp.ok((select count(*)=2 from public.pedidos) and (select count(*)=2 from public.pedido_productos), 'ana ve solo lo suyo');
 select pg_temp.ok((select count(*)=1 from public.clientes), 'ana ve solo su ficha');
@@ -72,9 +73,9 @@ select pg_temp.ok(not pg_temp.frec('{{70,10.5},{100,10.5}}'), 'hueco largo');
 select pg_temp.ok(not pg_temp.frec('{{45,6.5},{100,6.5}}'), '6.5 no es grande');
 select pg_temp.ok(pg_temp.frec('{{45,7},{100,7}}'), '7 es grande');
 select pg_temp.ok(not pg_temp.frec('{}'), 'sin pedidos');
-select pg_temp.ok((select envio=0 from privado.cotizar('activa',30,'Aguascalientes',60,1,true,true)), 'frecuente en Ags');
-select pg_temp.ok((select envio=24 from privado.cotizar('activa',12,'Jesús María',60,1,true,true)), 'frecuente foráneo');
-select pg_temp.ok((select envio is null and descuento=0 from privado.cotizar('didi',5,'Aguascalientes',590,10.5,true,false)), 'didi por cotizar');
+select pg_temp.ok((select envio=0 and descuento=0 from privado.cotizar('punto',null,null,60,1,true,false)), 'punto sin mínimo');
+select pg_temp.ok((select envio=30 from privado.cotizar('domicilio',null,'Aguascalientes',370,6.5,true,true)), 'frecuente paga envío');
+select pg_temp.ok((select envio is null and descuento=0 from privado.cotizar('domicilio',null,'Jesús María',590,10.5,true,false)), 'otro municipio por confirmar');
 select pg_temp.ok((select envio=0 and descuento=29.5 from privado.cotizar('punto',null,null,590,10.5,true,false)), 'grande en el punto');
 select 'TODO BIEN' as resultado;
 rollback;
