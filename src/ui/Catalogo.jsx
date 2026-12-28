@@ -8,6 +8,7 @@ const preguntar = (p) => enlaceWhatsApp(CONFIG.whatsapp, `Hola, ¿qué precio ti
 
 function Accion({ producto, id, carrito, poner }) {
   if (!producto.variantes.length) return <a className="agregar" href={preguntar(producto)} target="_blank" rel="noreferrer">Preguntar precio</a>
+  if (producto.variantes.find((v) => v.id === id)?.agotado) return <button type="button" className="agregar" disabled>Agotado</button>
   const n = carrito[id] || 0
   return n ? <Contador n={n} nombre={producto.nombre} cambiar={(x) => poner(id, x)} />
     : <button type="button" className="agregar" onClick={() => poner(id, 1)}>Agregar</button>

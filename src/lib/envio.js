@@ -29,9 +29,14 @@ export const compraParaGratis = (tarifa, config) => Math.ceil(tarifa / config.ma
 export function descuento({ municipio, subtotal = 0, tarifa, nivel }, config) {
   if (tarifa !== null && subtotal >= compraParaGratis(tarifa, config)) return { parte: 1, motivo: 'Gratis por el monto de tu compra' }
   if (nivel?.frecuente && municipio === config.municipio) return { parte: 1, motivo: 'Gratis por ser cliente frecuente' }
-  if (nivel?.frecuente) return { parte: config.descuentoForaneo, motivo: `${Math.round(config.descuentoForaneo * 100)} % menos por ser cliente frecuente` }
+  if (nivel?.frecuente && !(nivel.registrado && config.descuentoEnvio + config.extraRegistro > config.descuentoForaneo)) return { parte: config.descuentoForaneo, motivo: `${Math.round(config.descuentoForaneo * 100)} % menos por ser cliente frecuente` }
+  if (nivel?.registrado) { const parte = Math.min(1, config.descuentoEnvio + config.extraRegistro); return { parte, motivo: `${Math.round(parte * 100)} % menos por estar registrado` } }
   return { parte: config.descuentoEnvio, motivo: `${Math.round(config.descuentoEnvio * 100)} % menos, lo paga Ahumakan` }
 }
+
+// Registrados: descuento en la compra si es grande y su envío sale gratis.
+export const descuentoCompra = ({ envio, kg, subtotal, nivel }, config) =>
+  nivel?.registrado && envio?.cliente === 0 && kg >= config.compraGrandeKg ? Math.round(subtotal * config.descuentoGrande * 100) / 100 : 0
 
 // cliente === null significa que falta la distancia o la tarifa.
 export function opcionesEnvio({ km, municipio, subtotal, nivel }, config) {

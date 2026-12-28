@@ -1,4 +1,4 @@
-// Todo lo que el dueño puede cambiar está aquí.
+// Valores de respaldo. En el sitio mandan los de la tabla `ajustes` de Supabase.
 export const CONFIG = {
   whatsapp: '524492038841',
   telefono: '449 203 8841',
@@ -8,6 +8,9 @@ export const CONFIG = {
   maximoEnvio: 0.2,
   // Parte del envío que paga Ahumakan a cualquier cliente.
   descuentoEnvio: 0.5,
+  // Recompensas por registrar el correo, que es opcional.
+  extraRegistro: 0.15,
+  descuentoGrande: 0.05,
   // Cliente frecuente: 3 meses seguidos con 2 compras al mes, o con una compra grande cada 1 o 2 meses.
   comprasPorMes: 2,
   compraGrandeKg: 7,

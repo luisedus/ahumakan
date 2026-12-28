@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { tarifaRepartidor as t, opcionesEnvio, compraParaGratis, nivelCliente, tarifaDidi, distanciaKm } from '../src/lib/envio.js'
+import { tarifaRepartidor as t, opcionesEnvio, compraParaGratis, nivelCliente, tarifaDidi, distanciaKm, descuentoCompra } from '../src/lib/envio.js'
 import { calcularPorcion, mejorCompra } from '../src/lib/calculadora.js'
-import { resumen, mensajePedido, pesos } from '../src/lib/pedido.js'
+import { resumen, mensajePedido, pesos, telefonoValido } from '../src/lib/pedido.js'
 import { responder } from '../src/lib/asistente.js'
 import { CONFIG } from '../src/config.js'
 import { PRODUCTOS, VARIANTES } from '../src/datos.js'
@@ -25,6 +25,13 @@ describe('envío', () => {
     expect([1, 12, 30].map((km) => activa({ km, subtotal: 60, nivel: frec }))).toEqual([0, 0, 0])
     expect(activa({ km: 12, municipio: 'Jesús María', subtotal: 60, nivel: frec })).toBe(24)
     expect(activa({ km: 12, municipio: 'Jesús María', subtotal: 60 })).toBe(40)
+  })
+  it('premia el registro sin quitarle nada a quien no se registra', () => {
+    const reg = { registrado: true }
+    expect([activa({ km: 2, subtotal: 60 }), activa({ km: 2, subtotal: 60, nivel: reg })]).toEqual([20, 14])
+    expect(activa({ km: 12, municipio: 'Jesús María', subtotal: 60, nivel: { ...reg, ...frec } })).toBe(24)
+    const d = (kg, cliente, nivel) => descuentoCompra({ envio: { cliente }, kg, subtotal: 590, nivel }, CONFIG)
+    expect([d(10.5, 0, reg), d(6.5, 0, reg), d(10.5, 14, reg), d(10.5, null, reg), d(10.5, 0, {})]).toEqual([29.5, 0, 0, 0, 0])
   })
   it('usa la tarifa de DiDi cuando existe', () => {
     const c = { ...CONFIG, didi: { minimo: 30, base: 20, porKm: 5 } }
@@ -70,6 +77,7 @@ describe('calculadora', () => {
   })
 })
 describe('pedido y asistente', () => {
+  it('entiende teléfonos', () => expect(['449 203 8841', '+52 449-203-8841', '5214492038841', '5512345678', '123', undefined].map(telefonoValido)).toEqual(['4492038841', '4492038841', '4492038841', '5512345678', null, null]))
   it('suma y redacta el mensaje', () => {
     const r = resumen({ 'res-1': 3, 'ternera-1': 1, x: 2 }, VARIANTES)
     expect(r).toMatchObject({ subtotal: 290, kg: 4, piezas: 4 })

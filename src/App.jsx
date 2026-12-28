@@ -1,13 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CAMBIO, VARIANTES, foto } from './datos.js'
 import { CONFIG } from './config.js'
 import { TRAMOS, compraParaGratis, nivelCliente } from './lib/envio.js'
 import { useGuardado } from './lib/guardado.js'
+import { cargarTienda } from './lib/bd.js'
+import { useCuenta } from './lib/cuenta.js'
 import { pesos, resumen } from './lib/pedido.js'
 import { Montanas, Titulo } from './ui/Piezas.jsx'
 import { Formulas, Otros } from './ui/Catalogo.jsx'
 import Calculadora from './ui/Calculadora.jsx'
 import Pedido from './ui/Pedido.jsx'
+import Cuenta from './ui/Cuenta.jsx'
 import Dudas from './ui/Dudas.jsx'
 import Beneficios from './ui/Beneficios.jsx'
 import { Comentarios, Videos } from './ui/Comunidad.jsx'
@@ -40,20 +43,33 @@ export default function App() {
   const [pedidos, setPedidos] = useGuardado('pedidos', [])
   const [charla, setCharla] = useState([])
   const [prueba, setPrueba] = useState('')
-  const [abierto, setAbierto] = useState(null)
+  const cuenta = useCuenta()
+  const [abierto, setAbierto] = useState(cuenta.vencido ? 'cuenta' : null)
+  const [, refrescar] = useState(0)
+  useEffect(() => { cargarTienda().then((si) => si && refrescar((n) => n + 1)).catch(() => {}) }, [])
+  // Al entrar, los datos guardados en la cuenta llenan lo que esté vacío aquí.
+  const { cliente } = cuenta
+  useEffect(() => {
+    if (cliente) setDatos((d) => ({ ...d, ...Object.fromEntries(['nombre', 'telefono', 'direccion', 'municipio', 'avisar'].filter((k) => !d[k] && cliente[k]).map((k) => [k, cliente[k]])) }))
+  }, [cliente])
+  const guardado = cuenta.perro
+  useEffect(() => { if (guardado?.peso) setPerro((p) => p.nombre?.trim() ? p : { ...p, ...guardado, nombre: guardado.nombre || '', peso: String(guardado.peso) }) }, [guardado])
   const poner = (id, n) => setCarrito((c) => { const x = { ...c, [id]: n }; if (n <= 0) delete x[id]; return x })
   const sumar = (items) => { setCarrito((c) => { const x = { ...c }; for (const [id, n] of Object.entries(items)) x[id] = (x[id] || 0) + n; return x }); setAbierto('pedido') }
   const ir = (id) => { setAbierto(null); setTimeout(() => document.getElementById(id)?.scrollIntoView(), 0) }
   const r = resumen(carrito, VARIANTES)
-  const ultimo = pedidos.at(-1)
+  // Con cuenta manda el historial de la base, y solo cuentan los pedidos confirmados por el dueño.
+  const suyos = cuenta.registrado ? cuenta.pedidos.filter((p) => p.estado !== 'cancelado') : pedidos
+  const ultimo = suyos.at(-1) || pedidos.at(-1)
+  const repetir = (c) => { setCarrito(c); setAbierto('pedido') }
   const minimo = compraParaGratis(TRAMOS[0].costo, CONFIG)
-  const real = nivelCliente(pedidos, CONFIG)
-  const nivel = prueba ? { ...real, frecuente: true } : real
+  const real = { ...nivelCliente(cuenta.registrado ? suyos.filter((p) => p.estado !== 'pendiente') : pedidos, CONFIG), registrado: cuenta.registrado }
+  const nivel = prueba ? { ...real, [prueba]: true } : real
   const compra = { carrito, poner }
   return (
     <>
       <header className="portada">
-        <nav><img src={foto('logo')} alt="Ahumakan, alimentación natural canina" /><div className="menu"><a href="#formulas">Fórmulas</a><a href="#calculadora">Calculadora</a><a href="#preparacion">Preparación</a><a href="#paquetes">Paquetes</a><a href="#beneficios">Beneficios</a><a href="#comentarios">Comentarios</a></div><button type="button" className="boton blanco" onClick={() => setAbierto('pedido')}>Mi pedido{r.piezas > 0 && ` (${r.piezas})`}</button></nav>
+        <nav><img src={foto('logo')} alt="Ahumakan, alimentación natural canina" /><div className="menu"><a href="#formulas">Fórmulas</a><a href="#calculadora">Calculadora</a><a href="#preparacion">Preparación</a><a href="#paquetes">Paquetes</a><a href="#beneficios">Beneficios</a><a href="#comentarios">Comentarios</a></div><button type="button" className="enlace" onClick={() => setAbierto('cuenta')}>{cuenta.registrado ? 'Mi cuenta' : 'Regístrate'}</button><button type="button" className="boton blanco" onClick={() => setAbierto('pedido')}>Mi pedido{r.piezas > 0 && ` (${r.piezas})`}</button></nav>
         <div className="entrada"><h1>Alimento BARF para tu compañero de camino</h1><div><p>No es solo carne. Lleva vísceras, verduras y omega, sin conservadores ni colorantes.</p><div className="fila"><a className="boton" href="#formulas">Elegir fórmula</a><a className="boton claro" href="#calculadora">Calcular porción</a></div></div></div>
         <Montanas atras="#12402a" frente="#fff" />
       </header>
@@ -66,12 +82,12 @@ export default function App() {
         <section id="repetir" className="seccion">
           <Titulo texto="¿Ya pediste antes? Vuelve a pedir lo mismo con un toque.">Repite tu pedido</Titulo>
           <div className="tarjeta repetir">{ultimo
-            ? <><div><h3>{new Date(ultimo.fecha).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}</h3><p>{lineas(ultimo.carrito)}</p></div><button type="button" className="boton" onClick={() => { setCarrito(ultimo.carrito); setAbierto('pedido') }}>Repetir</button></>
+            ? <><div><h3>{new Date(ultimo.fecha).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}</h3><p>{lineas(ultimo.carrito)}</p></div><button type="button" className="boton" onClick={() => repetir(ultimo.carrito)}>Repetir</button></>
             : <><div><h3>Aquí aparecerá tu último pedido</h3><p>Cuando hagas el primero desde esta página, lo guardamos en este dispositivo.</p></div><a className="boton borde" href="#formulas">Hacer mi primer pedido</a></>}</div>
         </section>
-        <Beneficios nivel={nivel} ultimo={ultimo} perro={perro} />
+        <Beneficios nivel={nivel} ultimo={ultimo} perro={perro} abrirCuenta={() => setAbierto('cuenta')} />
         <Videos />
-        <Comentarios />
+        <Comentarios registrado={cuenta.registrado} />
       </main>
       <Montanas atras="#5d8468" frente="#12402a" />
       <footer><img src={foto('logo')} alt="" /><p className="lema">Juntos, más allá del camino</p><p>Entregas en todo Aguascalientes<br /><a href={`https://wa.me/${CONFIG.whatsapp}`} target="_blank" rel="noreferrer">WhatsApp {CONFIG.telefono}</a><br /><a href={`https://www.tiktok.com/@${CONFIG.tiktok}`} target="_blank" rel="noreferrer">TikTok @{CONFIG.tiktok}</a></p></footer>
@@ -79,7 +95,8 @@ export default function App() {
         {r.piezas > 0 && <button type="button" className="barra" onClick={() => setAbierto('pedido')}><span><b>{pesos(r.subtotal)}</b>{r.subtotal < minimo ? `Te faltan ${pesos(minimo - r.subtotal)} para envío gratis cerca` : 'Puedes tener envío gratis'}</span><i>Ver pedido</i></button>}
         <button type="button" className="boton dudas" onClick={() => setAbierto('dudas')}>¿Dudas?</button>
       </div>
-      {abierto === 'pedido' && <Pedido {...compra} datos={datos} setDatos={setDatos} perro={perro} nivel={nivel} prueba={prueba} setPrueba={setPrueba} cerrar={() => setAbierto(null)} registrar={(p) => setPedidos((l) => [...l, { ...p, fecha: Date.now() }])} />}
+      {abierto === 'pedido' && <Pedido {...compra} datos={datos} setDatos={setDatos} perro={perro} nivel={nivel} prueba={prueba} setPrueba={setPrueba} cerrar={() => setAbierto(null)} abrirCuenta={() => setAbierto('cuenta')} registrar={(p) => p ? setPedidos((l) => [...l, { ...p, fecha: Date.now() }]) : cuenta.cargar().catch(() => {})} />}
+      {abierto === 'cuenta' && <Cuenta cuenta={cuenta} datos={datos} setDatos={setDatos} perro={perro} repetir={repetir} cerrar={() => setAbierto(null)} />}
       {abierto === 'dudas' && <Dudas charla={charla} setCharla={setCharla} cerrar={() => setAbierto(null)} ir={ir} />}
     </>
   )

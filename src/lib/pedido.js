@@ -1,9 +1,12 @@
 export const pesos = (n) => '$' + n.toLocaleString('es-MX', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })
 export const enlaceWhatsApp = (tel, texto) => `https://wa.me/${tel}?text=${encodeURIComponent(texto)}`
 
+// Diez dígitos, o null. Acepta espacios, guiones y +52.
+export const telefonoValido = (t) => { const d = (t || '').replace(/\D/g, '').replace(/^52(?=\d{10}$)|^521(?=\d{10}$)/, ''); return d.length === 10 ? d : null }
+
 export function resumen(carrito, variantes) {
   const lineas = Object.entries(carrito)
-    .filter(([id, n]) => n > 0 && variantes[id])
+    .filter(([id, n]) => n > 0 && variantes[id] && !variantes[id].agotado)
     .map(([id, cantidad]) => ({ ...variantes[id], cantidad, total: variantes[id].precio * cantidad }))
   return {
     lineas,
@@ -13,13 +16,14 @@ export function resumen(carrito, variantes) {
   }
 }
 
-export function mensajePedido({ lineas, subtotal, envio, distancia, datos }) {
-  const total = subtotal + (envio.cliente ?? 0)
+export function mensajePedido({ lineas, subtotal, envio, descuento = 0, distancia, datos, folio }) {
+  const total = subtotal - descuento + (envio.cliente ?? 0)
   return [
-    'Hola, quiero hacer este pedido:',
+    `Hola, quiero hacer este pedido${folio ? ` (${folio})` : ''}:`,
     ...lineas.map((l) => `• ${l.cantidad} × ${l.nombre} ${l.presentacion}: ${pesos(l.total)}`),
     '',
     `Productos: ${pesos(subtotal)}`,
+    ...(descuento ? [`Descuento por estar registrado: -${pesos(descuento)}`] : []),
     `Entrega: ${envio.nombre}${envio.id !== 'punto' && distancia ? `, ${distancia}` : ''}`,
     `Envío: ${envio.cliente === null ? `por confirmar (${envio.motivo})` : envio.cliente === 0 ? 'gratis' : pesos(envio.cliente)}`,
     `Total: ${pesos(total)}${envio.cliente === null ? ' más envío' : ''}`,

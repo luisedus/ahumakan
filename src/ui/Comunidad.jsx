@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { VIDEOS } from '../videos.js'
 import { COMENTARIOS } from '../comentarios.js'
 import { CONFIG } from '../config.js'
 import { PREVIA } from '../lib/ubicacion.js'
 import { enlaceWhatsApp } from '../lib/pedido.js'
+import { leerComentarios, mandarComentario } from '../lib/bd.js'
 import { foto } from '../datos.js'
 import { Titulo } from './Piezas.jsx'
 const perfil = `https://www.tiktok.com/@${CONFIG.tiktok}`
@@ -32,7 +33,14 @@ export function Videos() {
   )
 }
 
-export function Comentarios() {
+export function Comentarios({ registrado }) {
+  const [publicados, setPublicados] = useState(COMENTARIOS)
+  const [aviso, setAviso] = useState('')
+  useEffect(() => { leerComentarios().then((l) => l.length && setPublicados([...l, ...COMENTARIOS])).catch(() => {}) }, [])
+  const enviar = async () => {
+    setAviso('Enviando…')
+    try { await mandarComentario({ nombre: f.nombre.trim(), perro: f.perro.trim() || null, estrellas: f.estrellas, texto: f.texto.trim() }); setF({ nombre: '', perro: '', estrellas: 0, texto: '', acepto: false }); setAviso('Gracias. Aparecerá aquí cuando Ahumakan lo apruebe.') } catch { setAviso('No se pudo enviar. Intenta otra vez.') }
+  }
   const [f, setF] = useState({ nombre: '', perro: '', estrellas: 0, texto: '', acepto: false })
   const listo = f.nombre.trim() && f.texto.trim() && f.estrellas && f.acepto
   const enlace = enlaceWhatsApp(CONFIG.whatsapp, [`Comentario para la página (${f.estrellas} de 5 estrellas):`, f.texto.trim(), '', `Nombre: ${f.nombre.trim()}`, ...(f.perro.trim() ? [`Perro: ${f.perro.trim()}`] : []), 'Acepto que se publique en la página.'].join('\n'))
@@ -41,8 +49,8 @@ export function Comentarios() {
     <section id="comentarios" className="seccion">
       <Titulo texto="Opiniones de clientes, revisadas por Ahumakan antes de publicarse.">Lo que dicen nuestros clientes</Titulo>
       <div className="opiniones">
-        <div className="publicados">{COMENTARIOS.length
-          ? COMENTARIOS.map((c) => <figure className="tarjeta" key={c.nombre + c.fecha}><span role="img" aria-label={`${c.estrellas} de 5 estrellas`}>{estrellas(c.estrellas)}</span><blockquote>{c.texto}</blockquote><figcaption><b>{c.nombre}</b>{c.perro && <>, {c.perro}</>}</figcaption></figure>)
+        <div className="publicados">{publicados.length
+          ? publicados.map((c) => <figure className="tarjeta" key={c.id || c.nombre + c.fecha}><span role="img" aria-label={`${c.estrellas} de 5 estrellas`}>{estrellas(c.estrellas)}</span><blockquote>{c.texto}</blockquote><figcaption><b>{c.nombre}</b>{c.perro && <>, {c.perro}</>}</figcaption></figure>)
           : <div className="tarjeta vacio"><img src={foto('alto')} alt="" /><h3>Aún no hay comentarios</h3><p>Cuéntanos cómo le fue a tu perro y sé de los primeros.</p></div>}</div>
         <form className="tarjeta opinar" onSubmit={(e) => e.preventDefault()}>
           <h3>Deja tu comentario</h3>
@@ -51,7 +59,8 @@ export function Comentarios() {
           <label className="campo" htmlFor="cPerro">Nombre y raza de tu perro<input id="cPerro" value={f.perro} onChange={escribir('perro')} /></label>
           <label className="campo" htmlFor="cTexto">¿Cómo le fue?<textarea id="cTexto" rows="4" maxLength="500" value={f.texto} onChange={escribir('texto')} /></label>
           <label className="casilla" htmlFor="cAcepto"><input id="cAcepto" type="checkbox" checked={f.acepto} onChange={(e) => setF({ ...f, acepto: e.target.checked })} />Acepto que se publique con mi nombre</label>
-          {listo ? <a className="boton" href={enlace} target="_blank" rel="noreferrer">Enviar por WhatsApp</a> : <button type="button" className="boton" disabled>Enviar por WhatsApp</button>}
+          {registrado ? <button type="button" className="boton" disabled={!listo} onClick={enviar}>Enviar comentario</button> : listo ? <a className="boton" href={enlace} target="_blank" rel="noreferrer">Enviar por WhatsApp</a> : <button type="button" className="boton" disabled>Enviar por WhatsApp</button>}
+          {aviso && <p role="status">{aviso}</p>}
         </form>
       </div>
     </section>

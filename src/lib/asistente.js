@@ -15,6 +15,8 @@ export function responder(pregunta, productos) {
     return { texto: 'Eso lo confirma el dueño. Te paso a su WhatsApp con esta conversación para que no repitas nada.', dueno: true }
   if (hay('envio', 'entrega', 'domicilio', 'reparto', 'llevan', 'costo de env'))
     return { texto: 'Tienes 3 opciones: entrega gratis en Bodega Aurrera Haciendas, DiDi o Activa. En DiDi y Activa pagas la mitad; con Activa, desde $17.50 según la distancia. Si tu compra alcanza, el envío es gratis.', ir: 'beneficios' }
+  if (hay('registr', 'mi cuenta', 'correo'))
+    return { texto: 'Registrarte es gratis y opcional: puedes pedir sin cuenta. Con tu correo tienes 65 % menos en el envío, y 5 % de descuento en compras de 7 kg o más con envío gratis.', ir: 'beneficios' }
   if (hay('frecuente', 'beneficio', 'descuento', 'promo'))
     return { texto: 'Eres cliente frecuente si durante 3 meses compras al menos 2 veces al mes, o haces una compra grande cada 1 o 2 meses. Tu envío es gratis en el municipio de Aguascalientes, sin importar la distancia. En los demás municipios te descontamos 70 %.', ir: 'beneficios' }
   if (hay('cuanto come', 'cuanto le doy', 'cuanto le toca', 'cantidad', 'porcion', 'racion', 'gramos', 'calcul'))
