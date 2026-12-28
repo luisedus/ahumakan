@@ -16,7 +16,7 @@ export function resumen(carrito, variantes) {
   }
 }
 
-export function mensajePedido({ lineas, subtotal, envio, descuento = 0, datos, folio }) {
+export function mensajePedido({ lineas, subtotal, envio, descuento = 0, datos, folio, cita }) {
   const total = subtotal - descuento + (envio.cliente ?? 0)
   return [
     `Hola, quiero hacer este pedido${folio ? ` (${folio})` : ''}:`,
@@ -24,7 +24,9 @@ export function mensajePedido({ lineas, subtotal, envio, descuento = 0, datos, f
     '',
     `Productos: ${pesos(subtotal)}`,
     ...(descuento ? [`Descuento por estar registrado: -${pesos(descuento)}`] : []),
-    `Entrega: ${envio.nombre}`,
+    `Entrega: ${envio.nombre}${cita?.zona ? `, zona ${cita.zona}` : ''}`,
+    ...(cita?.cuando ? [`Horario: ${cita.cuando}`] : []),
+    ...(cita?.repetir ? [`Repetir: ${cita.repetir}`] : []),
     `Envío: ${envio.cliente === null ? 'por confirmar' : envio.cliente === 0 ? 'gratis' : pesos(envio.cliente)}`,
     `Total: ${pesos(total)}${envio.cliente === null ? ' más envío' : ''}`,
     '',

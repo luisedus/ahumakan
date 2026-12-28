@@ -70,6 +70,7 @@ function Perfil({ cuenta, datos, setDatos, perro, repetir }) {
         <p>{resumen(p.carrito, VARIANTES).lineas.map((l) => `${l.cantidad} × ${l.nombre} ${l.presentacion}`).join(', ')}</p>
         <div><b>{pesos(p.total)}</b><button type="button" className="boton borde" onClick={() => repetir(p.carrito)}>Repetir</button></div></div>)
         : <p>Aquí verás los pedidos que hagas con tu cuenta.</p>}
+      {cuenta.dueno && <a className="boton" href="#dueno">Abrir mi panel</a>}
       <button type="button" className="boton borde" onClick={cuenta.salir}>Cerrar sesión</button>
     </div>
   )

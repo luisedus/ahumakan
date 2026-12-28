@@ -24,7 +24,7 @@ export default function Beneficios(p) {
   const pasos = [
     ['Envío a domicilio', pesos(CONFIG.envioFijo), `en todo el municipio de ${CONFIG.municipio}, desde ${pesos(CONFIG.compraMinima)} de compra`],
     [`${CONFIG.envioGratisKg} kg o más`, 'Gratis', 'el envío a domicilio'],
-    ['Recomienda a un amigo', '1 kg gratis', 'para ti cuando haga su primera compra. Avísanos por WhatsApp'],
+    ['Recomienda a un amigo', '1 kg gratis', 'de Res + Pollo o Pollo + Omega cuando haga su primera compra. Avísanos por WhatsApp'],
   ]
   return (
     <section id="beneficios" className="seccion">

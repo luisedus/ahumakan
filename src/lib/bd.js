@@ -1,5 +1,6 @@
 import { CONFIG } from '../config.js'
 import { PRODUCTOS, VARIANTES } from '../datos.js'
+import { hoy, horariosDe } from './agenda.js'
 import { PREVIA } from './ubicacion.js'
 
 // La clave publicable puede estar en el navegador: los permisos viven en la base (RLS).
@@ -13,20 +14,33 @@ bd?.catch(() => {})
 export async function cargarTienda() {
   if (!bd) return false
   const c = await bd
-  const [a, p] = await Promise.all([c.from('ajustes').select('*').single(), c.from('productos').select('*')])
-  if (a.error || p.error) return false
+  const [a, p, z] = await Promise.all([c.from('ajustes').select('*').single(), c.from('productos').select('*'), c.from('zonas').select('*').order('dia')])
+  if (a.error || p.error || z.error) return false
   const x = a.data
   Object.assign(CONFIG, {
     envioFijo: +x.envio_fijo, envioGratisKg: +x.envio_gratis_kg, compraMinima: +x.compra_minima, descuentoGrande: +x.descuento_grande,
     compraGrandeKg: +x.compra_grande_kg, comprasPorMes: x.compras_por_mes, diasAvisoAntes: x.dias_aviso_antes, municipio: x.municipio,
+    agenda: { inicio: x.hora_inicio.slice(0, 5), porHora: x.entregas_por_hora, porDia: x.entregas_por_dia, semanas: x.semanas_agenda }, zonas: z.data,
   })
   const porId = Object.fromEntries(p.data.map((v) => [v.id, { precio: +v.precio, kg: +v.kg, agotado: !v.disponible }]))
   for (const v of [...PRODUCTOS.flatMap((q) => q.variantes), ...Object.values(VARIANTES)]) Object.assign(v, porId[v.id])
   return true
 }
 
+export async function horariosLibres(zona) {
+  if (!bd) return horariosDe(zona.dia, hoy(), CONFIG)
+  const { data, error } = await (await bd).rpc('horarios_libres', { zona: zona.id })
+  if (error) throw error
+  return data.map((x) => ({ dia: x.dia, hora: x.hora.slice(0, 5) }))
+}
+export async function soyDueno() {
+  if (!bd) return true
+  const { data } = await (await bd).rpc('soy_dueno')
+  return data === true
+}
+
 export async function guardarPedido(pedido) {
-  if (!bd) return
+  if (!bd) throw new Error('La vista previa no aparta horarios')
   const { error } = await (await bd).rpc('crear_pedido', { pedido })
   if (error) throw error
 }

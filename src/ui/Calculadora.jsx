@@ -71,7 +71,7 @@ export default function Calculadora({ perro, setPerro, sumar }) {
             <p>{texto}. Son {compra.kg} kg y le duran {dias} días.</p>
             {dias >= 14 && <><div className="linea"><i style={{ width: `${((dias - CONFIG.diasAvisoAntes) / dias) * 100}%` }} /></div>
             <div className="extremos"><span>Hoy</span><span>Día {dias - CONFIG.diasAvisoAntes}: toca pedir</span><span>Día {dias}</span></div></>}
-            <div className="cierre"><b className="grande">{pesos(compra.precio)}</b><button type="button" className="boton" onClick={() => sumar(compra.items)}>Agregar</button></div>
+            <div className="cierre"><b className="grande">{pesos(compra.precio)}</b><button type="button" className="boton" onClick={() => sumar(compra.items, { 7: 1, 15: 2, 30: 4 }[plazo])}>Agregar</button></div>
           </div>
           {barras ? <div><h3>Si cambia su objetivo</h3><p>Gramos al día para el mismo perro.</p>
             <div className="barras">{barras.map((b) => <div key={b.id} className={b.id === perro.objetivo ? 'activa' : ''}><span>{b.texto}{metas[b.id] ? ` a ${metas[b.id]} kg` : ''}</span><div><i style={{ width: `${(b.g / tope) * 100}%` }} /></div><b>{num(b.g)} g</b></div>)}</div>

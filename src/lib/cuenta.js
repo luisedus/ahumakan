@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { bd } from './bd.js'
+import { bd, soyDueno } from './bd.js'
 
 const vencido = typeof location !== 'undefined' && /[#&]error=/.test(location.hash)
 
@@ -9,6 +9,7 @@ export function useCuenta() {
   const [cliente, setCliente] = useState(null)
   const [perro, setPerro] = useState(null)
   const [pedidos, setPedidos] = useState([])
+  const [dueno, setDueno] = useState(false)
   const uid = sesion?.user.id
 
   useEffect(() => {
@@ -22,7 +23,8 @@ export function useCuenta() {
   }, [])
 
   const cargar = useCallback(async () => {
-    if (!uid) { setCliente(null); setPerro(null); setPedidos([]); return }
+    if (!uid) { setCliente(null); setPerro(null); setPedidos([]); setDueno(false); return }
+    soyDueno().then(setDueno).catch(() => {})
     const c = await bd
     const [a, b, d] = await Promise.all([
       c.from('clientes').select('correo,nombre,telefono,direccion,municipio,avisar').eq('id', uid).maybeSingle(),
@@ -36,7 +38,7 @@ export function useCuenta() {
   useEffect(() => { cargar().catch(() => {}) }, [cargar])
 
   return {
-    registrado: !!cliente, cliente, perro, pedidos, vencido, cargar,
+    registrado: !!cliente, dueno, cliente, perro, pedidos, vencido, cargar,
     async entrar(correo) {
       const { error } = await (await bd).auth.signInWithOtp({ email: correo.trim(), options: { emailRedirectTo: location.origin + location.pathname } })
       if (error) throw error

@@ -77,5 +77,47 @@ select pg_temp.ok((select envio=0 and descuento=0 from privado.cotizar('punto',n
 select pg_temp.ok((select envio=30 from privado.cotizar('domicilio',null,'Aguascalientes',370,6.5,true,true)), 'frecuente paga envío');
 select pg_temp.ok((select envio is null and descuento=0 from privado.cotizar('domicilio',null,'Jesús María',590,10.5,true,false)), 'otro municipio por confirmar');
 select pg_temp.ok((select envio=0 and descuento=29.5 from privado.cotizar('punto',null,null,590,10.5,true,false)), 'grande en el punto');
+
+-- ---------- Agenda ----------
+delete from public.pedidos;
+create temp table lib as select * from public.horarios_libres('norte'); grant select on lib to anon, authenticated;
+select pg_temp.ok((select count(distinct dia)=3 and count(*)=60 and min(hora)='14:00' and max(hora)='20:20' and bool_and(extract(isodow from dia)=1) and min(dia)>privado.hoy() from lib), '3 lunes con 20 horarios');
+create function pg_temp.pide(n int, tel text, zona text, dia date, hora text, rep int default null) returns void language sql as $$
+  select public.crear_pedido(jsonb_build_object('id','30000000-0000-4000-8000-0000000000'||lpad(n::text,2,'0'),'nombre','Agenda','telefono',tel,'entrega','domicilio','municipio','Aguascalientes','direccion','Calle',
+    'zona',zona,'dia',dia,'hora',hora,'repetir',rep,'avisar',true,'gramos_dia',500,'productos','{"res-1":5}'::jsonb)) $$;
+grant execute on all functions in schema pg_temp to anon, authenticated;
+set local role anon; select pg_temp.soy(null);
+select pg_temp.pide(1,'4491000001','norte',(select min(dia) from lib),'14:00',2);
+select pg_temp.niega($$select pg_temp.pide(2,'4491000002','norte',(select min(dia) from lib),'14:00')$$, 'horario repetido');
+select pg_temp.niega($$select pg_temp.pide(2,'4491000002','norte',(select min(dia)+1 from lib),'14:00')$$, 'día de otra zona');
+select pg_temp.niega($$select pg_temp.pide(2,'4491000002','norte',(select min(dia) from lib),'14:07')$$, 'hora inventada');
+select pg_temp.niega($$select pg_temp.pide(2,'4491000002','norte',(select min(dia) from lib),'21:00')$$, 'fuera de horario');
+select pg_temp.niega($$select pg_temp.pide(2,'4491000002','norte',(select min(dia)-7 from lib),'14:00')$$, 'día pasado');
+select pg_temp.pide(2,'4491000002','norte',(select min(dia) from lib),'14:20');
+select pg_temp.niega('insert into public.dias_sin_entrega values (current_date)', 'invitado bloquea días');
+select pg_temp.niega('update public.zonas set dia=2', 'invitado cambia zonas');
+select pg_temp.ok(not public.soy_dueno(), 'invitado no es dueño');
+-- Alguien ocupa la fecha futura a las 14:00: el repetido toma la hora más cercana.
+select pg_temp.pide(3,'4491000003','norte',(select min(dia)+14 from lib),'14:00');
+set local role authenticated; select pg_temp.soy('d0000000-0000-4000-8000-000000000003');
+select pg_temp.ok(public.soy_dueno(), 'dueño');
+update public.pedidos set estado='confirmado' where telefono='4491000001';
+select pg_temp.ok((select count(*)=1 from public.pedidos where automatico and estado='pendiente' and entrega_dia=(select min(dia)+14 from lib) and entrega_hora='14:20' and envio=30 and total=330), 'aparta la siguiente fecha');
+select pg_temp.ok((select count(*)=2 from public.pedido_productos l join public.pedidos p on p.id=l.pedido_id where p.telefono='4491000001'), 'copia productos');
+select pg_temp.ok((select count(*)=0 from public.avisos), 'repetido no necesita recordatorio');
+update public.pedidos set estado='entregado' where id='30000000-0000-4000-8000-000000000001';
+select pg_temp.ok((select count(*)=1 and min(tipo)='seguimiento' and min(para_el)=(now() at time zone 'America/Mexico_City')::date+3 from public.avisos), 'seguimiento al tercer día');
+update public.pedidos set estado='confirmado' where automatico and telefono='4491000001';
+update public.pedidos set estado='entregado' where automatico and estado='confirmado';
+select pg_temp.ok((select count(*)=1 from public.avisos), 'seguimiento solo en la primera compra');
+insert into public.dias_sin_entrega select min(dia)+7 from lib;
+select pg_temp.ok((select count(distinct dia)=2 from public.horarios_libres('norte')), 'día bloqueado no se ofrece');
+update public.pedidos set estado='cancelado' where telefono='4491000002';
+select pg_temp.ok((select count(*)=1 from public.horarios_libres('norte') where dia=(select min(dia) from lib) and hora='14:20'), 'cancelar libera el horario');
+reset role;
+-- Un pendiente viejo suelta su horario.
+update public.pedidos set creado_en=now()-interval '25 hours' where telefono='4491000003';
+select pg_temp.pide(4,'4491000004','norte',(select min(dia)+14 from lib),'14:00');
+select pg_temp.ok((select entrega_hora is null from public.pedidos where telefono='4491000003'), 'libera pendiente viejo');
 select 'TODO BIEN' as resultado;
 rollback;

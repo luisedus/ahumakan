@@ -13,6 +13,12 @@ export const CONFIG = {
   // Cliente frecuente: 3 meses seguidos con 2 compras al mes, o con una compra grande cada 1 o 2 meses.
   comprasPorMes: 2,
   compraGrandeKg: 7,
+  // Agenda: un día por zona (1 = lunes) y un cliente por horario.
+  agenda: { inicio: '14:00', porHora: 3, porDia: 20, semanas: 3 },
+  zonas: [
+    { id: 'norte', nombre: 'Norte', dia: 1 }, { id: 'centro', nombre: 'Centro', dia: 3 }, { id: 'sur', nombre: 'Sur', dia: 4 },
+    { id: 'poniente', nombre: 'Poniente', dia: 5 }, { id: 'oriente', nombre: 'Oriente', dia: 6 },
+  ],
   // Punto de entrega gratis.
   punto: {
     nombre: 'Bodega Aurrera Haciendas',

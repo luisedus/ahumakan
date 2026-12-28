@@ -35,9 +35,16 @@ Un producto con `variantes: []` muestra "Preguntar precio".
 - Para dar acceso de dueño: que se registre en la página y ejecutar en el SQL Editor
   `insert into privado.duenos select id from auth.users where email = 'correo@del-dueno';`
 
+## Agenda y panel del dueño
+
+- Cada zona tiene su día en la tabla `zonas` (1 = lunes). Horario, entregas por hora y por día están en `ajustes`.
+- Un índice único impide dos clientes en el mismo horario. Un pedido sin confirmar aparta su hora 24 horas.
+- Al confirmar un pedido que se repite, la base aparta la siguiente fecha con la misma hora, o la más cercana libre.
+- El panel está en `/#dueno` y solo abre con la cuenta del dueño. En la vista previa muestra datos de ejemplo.
+
 ## Pendiente
 
 - Configurar SMTP y la URL del sitio en Supabase Auth: sin SMTP solo llegan correos al equipo del proyecto.
-- Panel del dueño: confirmar pedidos, aprobar comentarios y mandar recordatorios.
-- Aviso de privacidad.
+- Snacks (faltan fotos), membresía VIP y pagos con Mercado Pago.
+- Aviso de privacidad y revisión de la calculadora por un médico veterinario.
 - Quitar el campo "Solo para esta prueba" de `src/ui/Pedido.jsx` antes de publicar.

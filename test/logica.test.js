@@ -4,6 +4,7 @@ import { calcularPorcion, mejorCompra } from '../src/lib/calculadora.js'
 import { resumen, mensajePedido, pesos, telefonoValido } from '../src/lib/pedido.js'
 import { responder } from '../src/lib/asistente.js'
 import { CONFIG } from '../src/config.js'
+import { diaSemana, horariosDe, horaTexto, hoy, sumarDias } from '../src/lib/agenda.js'
 import { PRODUCTOS, VARIANTES } from '../src/datos.js'
 const op = (...ids) => ids.map((i) => VARIANTES[i])
 
@@ -74,7 +75,18 @@ describe('pedido y asistente', () => {
     expect(r('¿cuánto cuesta el envío?').texto).toContain('$30')
     expect(r('¿cuánto come al día?').ir).toBe('calculadora')
     expect(r('¿qué beneficios hay?').ir).toBe('beneficios'); expect(r('precio alto rendimiento').texto).toContain('$90')
-    expect(r('precio del sazonador').dueno).toBe(true)
+    expect(r('precio del sazonador').texto).toContain('$80')
     expect(r('asdf qwer').dueno).toBe(true)
+  })
+})
+describe('agenda', () => {
+  it('ofrece 20 horarios por día en el día de su zona', () => {
+    const l = horariosDe(1, '2026-12-28', CONFIG)
+    expect([...new Set(l.map((x) => x.dia))]).toEqual(['2027-01-04', '2027-01-11', '2027-01-18'])
+    expect([l.length, l[0].hora, l[1].hora, l[19].hora]).toEqual([60, '14:00', '14:20', '20:20'])
+  })
+  it('maneja fechas de Aguascalientes', () => {
+    expect(hoy(Date.parse('2026-12-29T05:59:00Z'))).toBe('2026-12-28'); expect(diaSemana('2027-01-03')).toBe(7)
+    expect(sumarDias('2026-12-31', 1)).toBe('2027-01-01'); expect(horaTexto('14:20:00')).toBe('2:20 pm')
   })
 })

@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { CAMBIO, VARIANTES, foto } from './datos.js'
 import { CONFIG } from './config.js'
 import { nivelCliente } from './lib/envio.js'
 import { useGuardado } from './lib/guardado.js'
 import { cargarTienda } from './lib/bd.js'
+import { PREVIA } from './lib/ubicacion.js'
 import { useCuenta } from './lib/cuenta.js'
 import { pesos, resumen } from './lib/pedido.js'
 import { Montanas, Titulo } from './ui/Piezas.jsx'
@@ -14,6 +15,8 @@ import Cuenta from './ui/Cuenta.jsx'
 import Dudas from './ui/Dudas.jsx'
 import Beneficios from './ui/Beneficios.jsx'
 import { Comentarios, Videos } from './ui/Comunidad.jsx'
+
+const Dueno = lazy(() => import('./ui/Dueno.jsx'))
 
 const lineas = (c) => resumen(c, VARIANTES).lineas.map((l) => `${l.cantidad} × ${l.nombre} ${l.presentacion}`).join(', ')
 
@@ -46,6 +49,8 @@ export default function App() {
   const cuenta = useCuenta()
   const [abierto, setAbierto] = useState(cuenta.vencido ? 'cuenta' : null)
   const [, refrescar] = useState(0)
+  const [ruta, setRuta] = useState(location.hash)
+  useEffect(() => { const f = () => { setRuta(location.hash); if (location.hash === '#dueno') { setAbierto(null); scrollTo(0, 0) } }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   useEffect(() => { cargarTienda().then((si) => si && refrescar((n) => n + 1)).catch(() => {}) }, [])
   // Al entrar, los datos guardados en la cuenta llenan lo que esté vacío aquí.
   const { cliente } = cuenta
@@ -55,7 +60,7 @@ export default function App() {
   const guardado = cuenta.perro
   useEffect(() => { if (guardado?.peso) setPerro((p) => p.nombre?.trim() ? p : { ...p, ...guardado, nombre: guardado.nombre || '', peso: String(guardado.peso) }) }, [guardado])
   const poner = (id, n) => setCarrito((c) => { const x = { ...c, [id]: n }; if (n <= 0) delete x[id]; return x })
-  const sumar = (items) => { setCarrito((c) => { const x = { ...c }; for (const [id, n] of Object.entries(items)) x[id] = (x[id] || 0) + n; return x }); setAbierto('pedido') }
+  const sumar = (items, semanas) => { if (semanas) setDatos((d) => ({ ...d, sugerido: semanas })); setCarrito((c) => { const x = { ...c }; for (const [id, n] of Object.entries(items)) x[id] = (x[id] || 0) + n; return x }); setAbierto('pedido') }
   const ir = (id) => { setAbierto(null); setTimeout(() => document.getElementById(id)?.scrollIntoView(), 0) }
   const r = resumen(carrito, VARIANTES)
   // Con cuenta manda el historial de la base, y solo cuentan los pedidos confirmados por el dueño.
@@ -65,6 +70,8 @@ export default function App() {
   const real = { ...nivelCliente(cuenta.registrado ? suyos.filter((p) => p.estado !== 'pendiente') : pedidos, CONFIG), registrado: cuenta.registrado }
   const nivel = prueba ? { ...real, [prueba]: true } : real
   const compra = { carrito, poner }
+  // Los permisos reales están en la base; esto solo decide qué pantalla se ve.
+  if (ruta === '#dueno' && (cuenta.dueno || PREVIA)) return <Suspense fallback={null}><Dueno salir={() => { location.hash = '' }} /></Suspense>
   return (
     <>
       <header className="portada">
@@ -89,7 +96,7 @@ export default function App() {
         <Comentarios registrado={cuenta.registrado} />
       </main>
       <Montanas atras="#5d8468" frente="#12402a" />
-      <footer><img src={foto('logo')} alt="" /><p className="lema">Juntos, más allá del camino</p><p>Entregas en todo Aguascalientes<br /><a href={`https://wa.me/${CONFIG.whatsapp}`} target="_blank" rel="noreferrer">WhatsApp {CONFIG.telefono}</a><br /><a href={`https://www.tiktok.com/@${CONFIG.tiktok}`} target="_blank" rel="noreferrer">TikTok @{CONFIG.tiktok}</a></p></footer>
+      <footer><img src={foto('logo')} alt="" /><p className="lema">Juntos, más allá del camino</p><p>Entregas en todo Aguascalientes<br /><a href={`https://wa.me/${CONFIG.whatsapp}`} target="_blank" rel="noreferrer">WhatsApp {CONFIG.telefono}</a><br /><a href={`https://www.tiktok.com/@${CONFIG.tiktok}`} target="_blank" rel="noreferrer">TikTok @{CONFIG.tiktok}</a>{PREVIA && <><br /><a href="#dueno">Ver panel del dueño (ejemplo)</a></>}</p></footer>
       <div className={'fijo' + (r.piezas ? ' lleno' : '')}>
         {r.piezas > 0 && <button type="button" className="barra" onClick={() => setAbierto('pedido')}><span><b>{pesos(r.subtotal)}</b>{r.kg < CONFIG.envioGratisKg ? `Te faltan ${CONFIG.envioGratisKg - r.kg} kg para envío gratis` : 'Tu envío es gratis'}</span><i>Ver pedido</i></button>}
         <button type="button" className="boton dudas" onClick={() => setAbierto('dudas')}>¿Dudas?</button>

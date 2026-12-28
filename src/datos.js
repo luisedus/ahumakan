@@ -15,8 +15,8 @@ export const PRODUCTOS = [
   { id: 'pk6', tipo: 'paquete', nombre: '6 kg + ½ kg de regalo', corto: 'Paquete 6 kg + ½', foto: 'res', lema: 'Elige una fórmula o combina las dos', claves: ['6 kg', '6 kilos'], variantes: [{ id: 'pk6', presentacion: 'Res + Pollo', kg: 6.5, precio: 370 }, { id: 'pk6-pollo', presentacion: 'Pollo + Omega', kg: 6.5, precio: 370 }, { id: 'pk6-mixto', presentacion: 'Mitad y mitad', kg: 6.5, precio: 370 }] },
   { id: 'aceite', tipo: 'extra', nombre: 'Aceite de salmón', lema: 'Omega 3 y 6, sobre su comida', claves: ['aceite', 'omega 3'], variantes: [
     { id: 'aceite-250', presentacion: '250 ml', kg: 0, precio: 180 }, { id: 'aceite-500', presentacion: '500 ml', kg: 0, precio: 350 }, { id: 'aceite-1000', presentacion: '1 litro', kg: 0, precio: 490 }] },
-  { id: 'saz_salmon', tipo: 'extra', nombre: 'Sazonador de salmón', lema: 'Espolvorea sobre croquetas o BARF', claves: ['sazonador de salmon', 'sazonador'], variantes: [] },
-  { id: 'saz_res', tipo: 'extra', nombre: 'Sazonador de res', lema: 'Espolvorea sobre croquetas o BARF', claves: ['sazonador de res'], variantes: [] },
+  { id: 'saz_salmon', tipo: 'extra', nombre: 'Sazonador de salmón', lema: 'Espolvorea sobre croquetas o BARF', claves: ['sazonador de salmon', 'sazonador'], variantes: [{ id: 'saz_salmon', presentacion: 'Pieza', kg: 0, precio: 80 }] },
+  { id: 'saz_res', tipo: 'extra', nombre: 'Sazonador de res', lema: 'Espolvorea sobre croquetas o BARF', claves: ['sazonador de res'], variantes: [{ id: 'saz_res', presentacion: 'Pieza', kg: 0, precio: 80 }] },
 ]
 export const VARIANTES = Object.fromEntries(PRODUCTOS.flatMap((p) => p.variantes.map((v) => [v.id, { ...v, nombre: p.corto || p.nombre, foto: p.foto || p.id }])))
 export const CAMBIO = [['Días 1 y 2', 25], ['Días 3 y 4', 50], ['Días 5 y 6', 75], ['Día 7 en adelante', 100]]

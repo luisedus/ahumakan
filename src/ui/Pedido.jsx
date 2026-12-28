@@ -5,12 +5,16 @@ import { MUNICIPIOS, descuentoCompra, opcionesEnvio } from '../lib/envio.js'
 import { guardarPedido, nuevoId } from '../lib/bd.js'
 import { calcularPorcion } from '../lib/calculadora.js'
 import { enlaceWhatsApp, mensajePedido, pesos, resumen, telefonoValido } from '../lib/pedido.js'
+import { REPETIR, fechaTexto, horaTexto } from '../lib/agenda.js'
+import Agenda from './Agenda.jsx'
 import { Contador, Panel } from './Piezas.jsx'
 
 const precio = (o) => o.cliente === null ? 'Por confirmar' : o.cliente === 0 ? 'Gratis' : pesos(o.cliente)
 
 export default function Pedido({ carrito, poner, datos, setDatos, nivel, prueba, setPrueba, perro, registrar, abrirCuenta, cerrar }) {
-  const [listo, setListo] = useState(false)
+  const [estado, setEstado] = useState('')
+  const [cita, setCita] = useState({ dia: '', hora: '' })
+  const [vuelta, setVuelta] = useState(0)
   const r = resumen(carrito, VARIANTES)
   const municipio = datos.municipio || CONFIG.municipio
   const opciones = opcionesEnvio({ municipio, kg: r.kg }, CONFIG)
@@ -21,29 +25,51 @@ export default function Pedido({ carrito, poner, datos, setDatos, nivel, prueba,
   const ahorro = nivel.registrado ? 0 : descuentoCompra({ envio, kg: r.kg, subtotal: r.subtotal, nivel: { registrado: true } }, CONFIG)
   const intento = useRef({})
   const domicilio = datos.entrega !== 'punto'
+  // La agenda es para domicilio en el municipio; en los demás la acuerda el dueño.
+  const conAgenda = datos.entrega === 'domicilio' && municipio === CONFIG.municipio
+  const zona = conAgenda && CONFIG.zonas.find((z) => z.id === datos.zona)
+  const agendado = zona && cita.dia && cita.hora
+  const repetir = agendado ? datos.repetir || 0 : 0
   const escribir = (k) => (e) => setDatos({ ...datos, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
   const faltaMinimo = domicilio ? CONFIG.compraMinima - r.subtotal : 0
   const falta = !datos.nombre?.trim() ? 'Escribe tu nombre.'
     : !telefonoValido(datos.telefono) ? 'Escribe tu WhatsApp a 10 dígitos.'
     : !envio ? 'Elige cómo quieres recibirlo.'
     : domicilio && !datos.direccion?.trim() ? 'Escribe tu dirección.'
-    : faltaMinimo > 0 ? `La compra mínima a domicilio es de ${pesos(CONFIG.compraMinima)}. Te faltan ${pesos(faltaMinimo)}, o recógelo gratis en ${CONFIG.punto.nombre}.` : ''
+    : faltaMinimo > 0 ? `La compra mínima a domicilio es de ${pesos(CONFIG.compraMinima)}. Te faltan ${pesos(faltaMinimo)}, o recógelo gratis en ${CONFIG.punto.nombre}.`
+    : conAgenda && !datos.zona ? 'Elige tu zona.'
+    : zona && cita.dia && !cita.hora ? 'Elige la hora de tu entrega.' : ''
   if (!r.piezas) return <Panel titulo="Mi pedido" nota="Aún no agregas nada" cerrar={cerrar}><div className="cuerpo"><p>Elige una fórmula y aparecerá aquí.</p><button type="button" className="boton" onClick={cerrar}>Ver fórmulas</button></div></Panel>
   // El mismo pedido conserva su folio aunque presione enviar dos veces.
-  const huella = JSON.stringify([carrito, datos.entrega, municipio, datos.direccion, datos.telefono, datos.nombre])
+  const huella = JSON.stringify([carrito, datos.entrega, municipio, datos.direccion, datos.telefono, datos.nombre, datos.zona, cita, repetir])
   if (intento.current.huella !== huella) intento.current = { huella, id: nuevoId() }
   const { id } = intento.current
-  const enviar = () => {
-    if (!intento.current.listo) registrar({ carrito, total, kg: r.kg })
-    intento.current.listo = true
-    setListo(true)
+  const texto = (apartado) => mensajePedido({ ...r, envio, descuento, folio: id.slice(0, 6).toUpperCase(),
+    cita: { zona: zona && zona.nombre, cuando: agendado ? `${fechaTexto(cita.dia)}, ${horaTexto(cita.hora)}${apartado ? '' : ' (por confirmar)'}` : conAgenda ? 'por confirmar' : '', repetir: repetir ? REPETIR.find(([n]) => n === repetir)[1].toLowerCase() : '' },
+    datos: { ...datos, municipio, perro: datos.conPerro ? `${perro.nombre?.trim() ? `${perro.nombre.trim()}, ` : ''}${perro.raza}, ${perro.peso} kg` : '' } })
+  const enviar = async () => {
+    // La ventana se abre en el toque para que el navegador no la bloquee.
+    const ventana = window.open('', '_blank')
+    setEstado('enviando')
     const meta = { bajar: parseFloat(perro.bajar) || perro.peso * 0.9, subir: parseFloat(perro.subir) || perro.peso * 1.1 }[perro.objetivo]
     const { gramos } = datos.conPerro ? calcularPorcion({ peso: parseFloat(perro.peso), etapa: perro.etapa, objetivo: perro.objetivo, meta }, CONFIG.kcalPorKg) : {}
-    // Si la base falla, el pedido llega de todos modos por WhatsApp.
-    guardarPedido({ id, nombre: datos.nombre.trim(), telefono: telefonoValido(datos.telefono), direccion: datos.direccion?.trim(), municipio, entrega: datos.entrega, avisar: !!datos.avisar, gramos_dia: gramos ? Math.round(gramos) : null, productos: Object.fromEntries(r.lineas.map((l) => [l.id, l.cantidad])) })
-      .then(() => registrar(null)).catch((e) => console.warn('No se guardó el pedido', e.message))
+    let apartado = false
+    try {
+      await guardarPedido({ id, nombre: datos.nombre.trim(), telefono: telefonoValido(datos.telefono), direccion: datos.direccion?.trim(), municipio, entrega: datos.entrega, avisar: !!datos.avisar, gramos_dia: gramos ? Math.round(gramos) : null,
+        zona: zona ? zona.id : null, dia: agendado ? cita.dia : null, hora: agendado ? cita.hora : null, repetir: repetir || null, productos: Object.fromEntries(r.lineas.map((l) => [l.id, l.cantidad])) })
+      apartado = true
+      registrar(null)
+    } catch (e) {
+      if (e.message?.includes('HORARIO_OCUPADO')) { ventana?.close(); setVuelta((n) => n + 1); return setEstado('ocupado') }
+      // Si la base falla, el pedido llega de todos modos por WhatsApp.
+      console.warn('No se guardó el pedido', e.message)
+    }
+    if (!intento.current.listo) registrar({ carrito, total, kg: r.kg })
+    intento.current.listo = true
+    const enlace = enlaceWhatsApp(CONFIG.whatsapp, texto(apartado))
+    if (ventana) { ventana.opener = null; ventana.location.href = enlace }
+    setEstado({ enlace, apartado, huella })
   }
-  const texto = envio && mensajePedido({ ...r, envio, descuento, folio: id.slice(0, 6).toUpperCase(), datos: { ...datos, municipio, perro: datos.conPerro ? `${perro.nombre?.trim() ? `${perro.nombre.trim()}, ` : ''}${perro.raza}, ${perro.peso} kg` : '' } })
   return (
     <Panel titulo="Mi pedido" nota="Lo confirmas por WhatsApp" cerrar={cerrar}>
       <div className="cuerpo">
@@ -58,7 +84,8 @@ export default function Pedido({ carrito, poner, datos, setDatos, nivel, prueba,
             <strong>{precio(o)}</strong></label>)}
         </fieldset>
         {datos.entrega === 'punto' && <p>{CONFIG.punto.direccion}. <a href={CONFIG.punto.mapa} target="_blank" rel="noreferrer">Ver en el mapa</a>. El día y la hora los acuerdas por WhatsApp.</p>}
-        {envio && domicilio && <p>Entregamos de 2 pm a 9 pm. El tiempo de entrega puede variar según la demanda y la distancia.</p>}
+        {conAgenda && <Agenda datos={datos} setDatos={setDatos} cita={cita} setCita={setCita} vuelta={vuelta} />}
+        {envio && domicilio && !conAgenda && <p>El dueño te confirma el día, la hora y el envío por WhatsApp.</p>}
         <label className="casilla" htmlFor="avisar"><input id="avisar" type="checkbox" checked={!!datos.avisar} onChange={escribir('avisar')} />Quiero recordatorios y avisos de mis beneficios por WhatsApp</label>
         <label className="casilla" htmlFor="conPerro"><input id="conPerro" type="checkbox" checked={!!datos.conPerro} onChange={escribir('conPerro')} />Incluir a mi perro: {perro.nombre?.trim() || perro.raza}, {perro.peso} kg</label>
         {domicilio && envio?.cliente > 0 && r.kg > 0 && <p>Con {CONFIG.envioGratisKg - r.kg} kg más, tu envío es gratis.</p>}
@@ -69,8 +96,9 @@ export default function Pedido({ carrito, poner, datos, setDatos, nivel, prueba,
           <div className="suma"><span>Total{envio?.cliente === null && ' sin envío'}</span><b className="grande">{pesos(total)}</b></div>
         </div>
         {ahorro > 0 && <div className="tarjeta ahorro"><p>Regístrate gratis y ahorra <b>{pesos(Math.round(ahorro * 100) / 100)}</b> en este pedido. Es opcional.</p><button type="button" className="boton borde" onClick={abrirCuenta}>Registrarme</button></div>}
-        {falta ? <p className="falta" role="status">{falta}</p> : <a className="boton" href={enlaceWhatsApp(CONFIG.whatsapp, texto)} target="_blank" rel="noreferrer" onClick={enviar}>Enviar pedido por WhatsApp</a>}
-        {listo && <p role="status">Se abrió WhatsApp con tu pedido escrito. Falta que presiones enviar ahí.</p>}
+        {estado === 'ocupado' && <p className="falta" role="alert">Alguien acaba de tomar esa hora. Elige otra, por favor.</p>}
+        {estado.huella === huella ? <div className="tarjeta ahorro" role="status"><p><b>{estado.apartado && agendado ? `Apartamos el ${fechaTexto(cita.dia)} a las ${horaTexto(cita.hora)}.` : 'Tu pedido está listo.'}</b> Falta que presiones enviar en WhatsApp para que el dueño lo confirme.</p><a className="boton" href={estado.enlace} target="_blank" rel="noreferrer">Abrir WhatsApp</a></div>
+          : falta ? <p className="falta" role="status">{falta}</p> : <button type="button" className="boton" disabled={estado === 'enviando'} onClick={enviar}>{estado === 'enviando' ? 'Apartando…' : 'Enviar pedido por WhatsApp'}</button>}
         <label className="campo prueba" htmlFor="prueba">Solo para esta prueba: ver la página como<select id="prueba" value={prueba} onChange={(e) => setPrueba(e.target.value)}><option value="">Mi historial real</option><option value="registrado">Cliente registrado</option></select></label>
       </div>
     </Panel>

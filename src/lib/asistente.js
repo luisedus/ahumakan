@@ -10,7 +10,7 @@ export function responder(pregunta, productos) {
   if (hay('alerg', 'hipoalerg', 'sensib', 'no puede comer', 'intoleran'))
     return { texto: 'Equino + Omega es libre de pollo, pero contiene huevo. También lleva equino, hígado de res y aceite de pescado. Si tu perro tiene una alergia diagnosticada, revisa los ingredientes con tu veterinario.', producto: 'equino' }
   if (hay('hoy', 'manana', 'horario', 'hora', 'cuando llega', 'tardan', 'tarda'))
-    return { texto: 'Entregamos de 2 pm a 9 pm. El tiempo de entrega puede variar según la demanda y la distancia. El dueño te confirma el tuyo. Te paso a su WhatsApp con esta conversación.', dueno: true }
+    return { texto: 'Entregamos de 2 pm a 9 pm y cada zona tiene su día: lunes Norte, miércoles Centro, jueves Sur, viernes Poniente y sábado Oriente. Al hacer tu pedido eliges una hora libre. El tiempo de entrega puede variar según la demanda y la distancia. Si necesitas otra cosa, te paso con el dueño.', dueno: true }
   if (hay('factura', 'queja', 'reclam', 'devol', 'pagar', 'pago', 'tarjeta', 'transfer', 'efectivo', 'dueno', 'persona', 'humano', 'mayoreo'))
     return { texto: 'Eso lo confirma el dueño. Te paso a su WhatsApp con esta conversación para que no repitas nada.', dueno: true }
   if (hay('envio', 'entrega', 'domicilio', 'reparto', 'llevan', 'costo de env'))
@@ -18,7 +18,7 @@ export function responder(pregunta, productos) {
   if (hay('registr', 'mi cuenta', 'correo'))
     return { texto: 'Registrarte es gratis y opcional: puedes pedir sin cuenta. Con tu correo tienes 5 % de descuento en compras de 10 kg o más y guardas tu historial.', ir: 'beneficios' }
   if (hay('recom', 'referi', 'invit'))
-    return { texto: 'Si recomiendas Ahumakan y esa persona hace su primera compra, te llevas 1 kg gratis. Avísale al dueño por WhatsApp a quién recomendaste.', dueno: true }
+    return { texto: 'Si recomiendas Ahumakan y esa persona hace su primera compra, te llevas 1 kg gratis de Res + Pollo o de Pollo + Omega. Avísale al dueño por WhatsApp a quién recomendaste.', dueno: true }
   if (hay('frecuente', 'beneficio', 'descuento', 'promo'))
     return { texto: 'El envío es gratis desde 10 kg, y si recomiendas a alguien que compra te llevas 1 kg gratis. Con registro tienes 5 % de descuento en compras de 10 kg o más.', ir: 'beneficios' }
   if (hay('cuanto come', 'cuanto le doy', 'cuanto le toca', 'cantidad', 'porcion', 'racion', 'gramos', 'calcul'))
