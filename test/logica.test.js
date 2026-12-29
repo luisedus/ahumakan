@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { opcionesEnvio, nivelCliente, descuentoCompra } from '../src/lib/envio.js'
-import { calcularPorcion, mejorCompra } from '../src/lib/calculadora.js'
+import { calcularPorcion, etapaCachorro, mejorCompra, mesesValidos } from '../src/lib/calculadora.js'
 import { resumen, mensajePedido, pesos, telefonoValido } from '../src/lib/pedido.js'
 import { responder } from '../src/lib/asistente.js'
 import { CONFIG } from '../src/config.js'
@@ -43,6 +43,10 @@ describe('calculadora', () => {
   it('no calcula lo que debe ver un veterinario ni datos inválidos', () => {
     expect(c({ etapa: 'cuidado' })).toEqual({ veterinario: true })
     expect(c({ peso: 0 }).error).toBeTruthy(); expect(c({ objetivo: 'bajar', meta: 30 }).error).toBeTruthy(); expect(c({ objetivo: 'subir', meta: 20 }).error).toBeTruthy()
+  })
+  it('ubica al cachorro por su mes exacto', () => {
+    expect([2, 3, 4, 11, 12, 18].map(etapaCachorro)).toEqual(['cachorro1', 'cachorro1', 'cachorro2', 'cachorro2', 'cachorro3', 'cachorro3'])
+    expect([1, 2, 18, 19, 3.5, '', undefined].map(mesesValidos)).toEqual([false, true, true, false, false, false, false])
   })
   it('sigue los factores de la guía del dueño', () => {
     const k = (etapa) => Math.round((c({ etapa }).kcal / (70 * 25 ** 0.75)) * 100) / 100

@@ -3,6 +3,7 @@ import { VARIANTES } from '../datos.js'
 import { CONFIG } from '../config.js'
 import { PREVIA } from '../lib/ubicacion.js'
 import { pesos, resumen, telefonoValido } from '../lib/pedido.js'
+import { mesesValidos } from '../lib/calculadora.js'
 import { Panel } from './Piezas.jsx'
 const pct = (n) => `${Math.round(n * 100)} %`
 const ESTADO = { pendiente: 'Por confirmar', confirmado: 'Confirmado', entregado: 'Entregado', cancelado: 'Cancelado' }
@@ -49,7 +50,7 @@ function Perfil({ cuenta, datos, setDatos, perro, repetir }) {
     const peso = parseFloat(perro.peso)
     try {
       await cuenta.guardar({ nombre: datos.nombre?.trim() || null, telefono: tel, direccion: datos.direccion?.trim() || null, municipio: datos.municipio || CONFIG.municipio, avisar: !!datos.avisar },
-        { nombre: perro.nombre?.trim() || null, raza: perro.raza, peso: peso > 0 ? peso : null, etapa: perro.etapa, objetivo: perro.objetivo })
+        { nombre: perro.nombre?.trim() || null, raza: perro.raza, peso: peso > 0 ? peso : null, etapa: perro.etapa, meses: /^cachorro/.test(perro.etapa) && mesesValidos(perro.meses) ? +perro.meses : null, objetivo: perro.objetivo })
       setEstado('Guardado.')
     } catch { setEstado('No se pudo guardar. Intenta otra vez.') }
   }

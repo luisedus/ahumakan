@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { PRODUCTOS, foto } from '../datos.js'
 import { RAZAS } from '../razas.js'
 import { CONFIG } from '../config.js'
-import { ETAPAS, OBJETIVOS, calcularPorcion, mejorCompra } from '../lib/calculadora.js'
+import { ETAPAS, OBJETIVOS, calcularPorcion, etapaCachorro, mejorCompra, mesesValidos } from '../lib/calculadora.js'
 import { pesos } from '../lib/pedido.js'
 import { Titulo } from './Piezas.jsx'
 
@@ -19,9 +19,13 @@ export default function Calculadora({ perro, setPerro, sumar }) {
   const cambiar = (k) => (e) => setPerro({ ...perro, [k]: e.target.value })
   const peso = parseFloat(perro.peso)
   const etapa = ETAPAS.find((e) => e.id === perro.etapa)
+  const sinMeses = etapa.cachorro && !mesesValidos(perro.meses)
+  const cambiarEtapa = (e) => setPerro({ ...perro, etapa: e.target.value === 'cachorro' ? etapaCachorro(mesesValidos(perro.meses) ? +perro.meses : 2) : e.target.value })
+  const cambiarMeses = (e) => { const m = e.target.value; setPerro({ ...perro, meses: m, ...(mesesValidos(m) ? { etapa: etapaCachorro(+m) } : {}) }) }
   const base = { peso, etapa: perro.etapa }
   const metas = { bajar: parseFloat(perro.bajar) || redondo(peso * 0.9), subir: parseFloat(perro.subir) || redondo(peso * 1.1) }
-  const r = calcularPorcion({ ...base, objetivo: perro.objetivo, meta: metas[perro.objetivo] }, CONFIG.kcalPorKg)
+  const r = sinMeses ? { error: perro.meses ? 'La calculadora de cachorros va de 2 a 18 meses.' : 'Escribe su edad en meses.' }
+    : calcularPorcion({ ...base, objetivo: perro.objetivo, meta: metas[perro.objetivo] }, CONFIG.kcalPorKg)
   const fija = etapa.cachorro || etapa.cuidado || !etapa.factor
   const usaMeta = !fija && metas[perro.objetivo] !== undefined
   const elegido = conPrecio.find((p) => p.id === formula)
@@ -45,7 +49,9 @@ export default function Calculadora({ perro, setPerro, sumar }) {
             <datalist id="razas">{RAZAS.map((x) => <option key={x} value={x} />)}</datalist>
             <label htmlFor="peso" className={usaMeta ? '' : 'ancho'}><span>Peso en kg</span><input id="peso" type="number" inputMode="decimal" min="0.5" max="110" step="0.5" value={perro.peso} onChange={cambiar('peso')} /></label>
             {usaMeta && <label htmlFor="meta"><span>{perro.objetivo === 'bajar' ? 'Peso ideal' : 'Peso objetivo'} en kg</span><input id="meta" type="number" inputMode="decimal" step="0.5" value={perro[perro.objetivo] ?? ''} placeholder={String(metas[perro.objetivo] || '')} onChange={cambiar(perro.objetivo)} /></label>}
-            <label htmlFor="etapa" className="ancho"><span>Etapa</span><select id="etapa" value={perro.etapa} onChange={cambiar('etapa')}>{ETAPAS.map((e) => <option key={e.id} value={e.id}>{e.texto}</option>)}</select></label>
+            <label htmlFor="etapa" className={etapa.cachorro ? '' : 'ancho'}><span>Etapa</span><select id="etapa" value={etapa.cachorro ? 'cachorro' : perro.etapa} onChange={cambiarEtapa}><option value="cachorro">Cachorro</option>{ETAPAS.filter((e) => !e.cachorro).map((e) => <option key={e.id} value={e.id}>{e.texto}</option>)}</select></label>
+            {etapa.cachorro && <label htmlFor="meses"><span>Edad en meses</span><input id="meses" type="number" inputMode="numeric" min="2" max="18" step="1" placeholder="2 a 18" value={perro.meses ?? ''} onChange={cambiarMeses} /></label>}
+            {etapa.id === 'cachorro3' && !sinMeses && <p className="ancho aviso12">Desde los 12 meses esto es para razas grandes. Si la suya es chica o mediana, elige Adulto.</p>}
             <div className="objetivos" role="group" aria-label="Objetivo">
               {OBJETIVOS.map((o) => <button type="button" key={o.id} disabled={!!fija} aria-pressed={fija ? o.id === 'mantener' : perro.objetivo === o.id} onClick={() => setPerro({ ...perro, objetivo: o.id })}>{o.texto}</button>)}
             </div>

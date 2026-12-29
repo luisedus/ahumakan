@@ -13,6 +13,9 @@ export const ETAPAS = [
   { id: 'lactancia', texto: 'Lactando', factor: 4, cuidado: true, porque: 'producir leche le pide mucha energía' },
   { id: 'cuidado', texto: 'Enfermo o en tratamiento', factor: null },
 ]
+// Etapa de un cachorro según su edad exacta en meses. A los 4 y 12 meses empieza la etapa siguiente.
+export const mesesValidos = (m) => Number.isInteger(+m) && +m >= 2 && +m <= 18
+export const etapaCachorro = (m) => (m < 4 ? 'cachorro1' : m < 12 ? 'cachorro2' : 'cachorro3')
 export const OBJETIVOS = [
   { id: 'mantener', texto: 'Mantener' },
   { id: 'bajar', texto: 'Bajar' },

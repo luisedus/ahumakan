@@ -9,8 +9,8 @@ export const CONFIG = {
   compraMinima: 300,
   municipio: 'Aguascalientes',
   envioMunicipios: { 'Jesús María': 50 },
-  // Se encienden solas cuando la tabla `cobro` de Supabase tiene los datos. Nunca van en este repo.
-  pagos: { transferencia: false, oxxo: false },
+  // Se encienden desde Supabase: `ajustes.mercado_pago` y la tabla `cobro`. Las claves nunca van en este repo.
+  pagos: { mercadopago: false, transferencia: false },
   // Recompensa por registrar el correo, que es opcional: descuento en compras con envío gratis por kilos.
   descuentoGrande: 0.05,
   // Cliente frecuente: 3 meses seguidos con 2 compras al mes, o con una compra grande cada 1 o 2 meses.

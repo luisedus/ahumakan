@@ -122,32 +122,41 @@ select pg_temp.pide(4,'4491000004','norte',(select min(dia)+14 from lib),'14:00'
 select pg_temp.ok((select entrega_hora is null from public.pedidos where telefono='4491000003'), 'libera pendiente viejo');
 
 -- ---------- Cobro (CLABE inventada, solo para probar) ----------
-select pg_temp.ok(not (public.formas_de_pago()->>'transferencia')::boolean, 'sin datos no se ofrece');
+select pg_temp.ok(not public.acepta_transferencia(), 'sin datos no se ofrece');
 select pg_temp.niega($$update public.cobro set clabe='000000000000000001'$$, 'CLABE con dígito incorrecto');
 select pg_temp.niega($$update public.cobro set clabe='1234'$$, 'CLABE corta');
 update public.cobro set clabe='032180000118359719', titular='Prueba', banco='Banco';
 set local role anon; select pg_temp.soy(null);
-select pg_temp.ok((public.formas_de_pago()->>'transferencia')::boolean and not (public.formas_de_pago()->>'oxxo')::boolean, 'se ofrece');
+select pg_temp.ok(public.acepta_transferencia(), 'se ofrece');
 select pg_temp.niega('select * from public.cobro', 'invitado lee cobro');
-select pg_temp.ok(public.elegir_pago('30000000-0000-4000-8000-000000000099','transferencia') is null, 'pedido inexistente');
-select pg_temp.ok((public.elegir_pago('30000000-0000-4000-8000-000000000004','transferencia')->>'total')::numeric=330, 'datos con su total');
-select pg_temp.ok(public.elegir_pago('30000000-0000-4000-8000-000000000004','oxxo') is null, 'oxxo sin datos');
-select pg_temp.niega($$select public.elegir_pago('30000000-0000-4000-8000-000000000004','regalado')$$, 'forma inventada');
-reset role;
-select pg_temp.niega($$update public.cobro set oxxo_numero='12 34'$$, 'número OXXO mal escrito');
-update public.cobro set oxxo_numero='1111222233334444', oxxo_banco='Banco';
-set local role anon;
-select pg_temp.ok(public.elegir_pago('30000000-0000-4000-8000-000000000004','oxxo')->>'numero'='1111222233334444', 'datos de oxxo');
-select pg_temp.ok(public.elegir_pago('30000000-0000-4000-8000-000000000004','entrega') is null, 'regresa a pagar al recibir');
-reset role;
-select pg_temp.ok((select metodo_pago='entrega' from public.pedidos where id='30000000-0000-4000-8000-000000000004'), 'cambia la forma de pago');
+select pg_temp.ok(public.pagar_por_transferencia('30000000-0000-4000-8000-000000000099') is null, 'pedido inexistente');
+select pg_temp.ok((public.pagar_por_transferencia('30000000-0000-4000-8000-000000000004')->>'total')::numeric=330, 'datos con su total');
 set local role authenticated; select pg_temp.soy('b0000000-0000-4000-8000-000000000002');
 select pg_temp.niega('select * from public.cobro', 'cliente lee cobro');
 select pg_temp.niega($$update public.pedidos set pagado_en=now()$$, 'cliente se marca pagado');
 select pg_temp.soy('d0000000-0000-4000-8000-000000000003');
 select pg_temp.niega($$update public.cobro set banco='x'$$, 'la CLABE no se cambia desde la página');
 update public.pedidos set pagado_en=now() where id='30000000-0000-4000-8000-000000000004';
-select pg_temp.ok(public.elegir_pago('30000000-0000-4000-8000-000000000004','transferencia') is null, 'pagado ya no da datos');
+select pg_temp.ok(public.pagar_por_transferencia('30000000-0000-4000-8000-000000000004') is null, 'pagado ya no da datos');
 reset role;
+
+-- ---------- Mercado Pago ----------
+delete from public.pedidos;
+set local role anon; select pg_temp.soy(null);
+select pg_temp.pide(5,'4491000005','norte',(select min(dia) from lib),'15:00');
+select pg_temp.niega($$select public.registrar_pago('30000000-0000-4000-8000-000000000005','1','approved',330)$$, 'invitado se registra un pago');
+select pg_temp.ok((public.estado_pedido('30000000-0000-4000-8000-000000000005')->>'pagado')='false' and public.estado_pedido('30000000-0000-4000-8000-000000000099') is null, 'estado del pedido');
+set local role authenticated; select pg_temp.soy('b0000000-0000-4000-8000-000000000002');
+select pg_temp.niega($$select public.registrar_pago('30000000-0000-4000-8000-000000000005','1','approved',330)$$, 'cliente se registra un pago');
+reset role;
+create function pg_temp.mp(pago text, e text, m numeric) returns text language sql as $$ select public.registrar_pago('30000000-0000-4000-8000-000000000005',pago,e,m) $$;
+create function pg_temp.es(e text, pagado boolean, pe text) returns boolean language sql as $$ select estado=e and (pagado_en is not null)=pagado and pago_estado=pe from public.pedidos where id='30000000-0000-4000-8000-000000000005' $$;
+select pg_temp.ok(pg_temp.mp('1','pending',330)='pending' and pg_temp.es('pendiente',false,'pending'), 'pendiente no confirma');
+select pg_temp.ok(pg_temp.mp('1','approved',329)='incompleto' and pg_temp.es('pendiente',false,'incompleto'), 'de menos no confirma');
+select pg_temp.ok(pg_temp.mp('1','approved',330)='pagado' and pg_temp.es('confirmado',true,'approved'), 'pagado confirma');
+select pg_temp.ok(pg_temp.mp('1','approved',330)='ya registrado', 'aviso repetido');
+select pg_temp.ok(pg_temp.mp('2','rejected',330)='rejected' and pg_temp.es('confirmado',true,'approved'), 'otro intento no lo quita');
+select pg_temp.ok(pg_temp.mp('3','approved',330)='pago doble' and pg_temp.es('confirmado',true,'pago doble'), 'pago doble');
+select pg_temp.ok(pg_temp.mp('1','refunded',330)='devuelto' and pg_temp.es('confirmado',false,'refunded'), 'devolución');
 select 'TODO BIEN' as resultado;
 rollback;

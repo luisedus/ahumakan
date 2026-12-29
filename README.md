@@ -42,17 +42,24 @@ Un producto con `variantes: []` muestra "Preguntar precio".
 - Al confirmar un pedido que se repite, la base aparta la siguiente fecha con la misma hora, o la más cercana libre.
 - El panel está en `/#dueno` y solo abre con la cuenta del dueño. En la vista previa muestra datos de ejemplo.
 
-## Pago por transferencia y OXXO
+## Pago por transferencia
 
 - La CLABE, el titular y el banco se escriben en la tabla `cobro` desde el Table Editor de Supabase. **Nunca en este repo ni en `src/`.**
-- OXXO: `oxxo_numero` (tarjeta de débito o código de depósito) y `oxxo_banco`. Nunca NIP, CVV ni vencimiento.
-- Con los datos completos, la página ofrece transferencia. Si se borran, deja de ofrecerla.
+- Con los tres datos completos, la página ofrece transferencia. Si se borran, deja de ofrecerla.
 - Nadie puede cambiar la CLABE desde la página, ni con la cuenta del dueño.
 - La página no detecta el depósito: el dueño lo revisa en su banco y presiona "Marcar pagado".
+
+## Mercado Pago
+
+1. `supabase/functions/pagar` crea el cobro con el total de la base; `mercadopago-aviso` recibe el aviso, revisa la firma y consulta el pago a Mercado Pago antes de confirmar el pedido.
+2. Secretos, solo en Supabase (Edge Functions > Secrets): `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` y `SITIO_URL` (dirección de la tienda, separadas por coma si son varias).
+3. Webhook en Mercado Pago: evento Pagos, con la dirección `https://xjloakrpoqnzhnyhqneu.supabase.co/functions/v1/mercadopago-aviso`.
+4. Se enciende con `ajustes.mercado_pago = true`; mientras esté encendido no se ofrece la CLABE directa.
+5. Pruebas: `deno test -A --no-check supabase/pruebas/pagos_test.ts`.
 
 ## Pendiente
 
 - Configurar SMTP y la URL del sitio en Supabase Auth: sin SMTP solo llegan correos al equipo del proyecto.
-- Snacks (faltan fotos), membresía VIP (en espera) y pagos con tarjeta.
+- Snacks (faltan fotos), membresía VIP (en espera).
 - Aviso de privacidad.
 - Quitar el campo "Solo para esta prueba" de `src/ui/Pedido.jsx` antes de publicar.

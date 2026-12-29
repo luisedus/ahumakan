@@ -12,10 +12,13 @@ import { Formulas, Otros } from './ui/Catalogo.jsx'
 import Calculadora from './ui/Calculadora.jsx'
 import Pedido from './ui/Pedido.jsx'
 import Cuenta from './ui/Cuenta.jsx'
+import Regreso from './ui/Regreso.jsx'
 import Dudas from './ui/Dudas.jsx'
 import Beneficios from './ui/Beneficios.jsx'
 import { Comentarios, Videos } from './ui/Comunidad.jsx'
 
+// ?pago=...&pedido=... al volver de Mercado Pago.
+const vuelta = (() => { const q = new URLSearchParams(location.search), pedido = q.get('pedido'); return !PREVIA && q.has('pago') && /^[0-9a-f-]{36}$/.test(pedido || '') ? { pedido, resultado: q.get('pago') } : null })()
 const Dueno = lazy(() => import('./ui/Dueno.jsx'))
 
 const lineas = (c) => resumen(c, VARIANTES).lineas.map((l) => `${l.cantidad} × ${l.nombre} ${l.presentacion}`).join(', ')
@@ -47,7 +50,7 @@ export default function App() {
   const [charla, setCharla] = useState([])
   const [prueba, setPrueba] = useState('')
   const cuenta = useCuenta()
-  const [abierto, setAbierto] = useState(cuenta.vencido ? 'cuenta' : null)
+  const [abierto, setAbierto] = useState(vuelta ? 'regreso' : cuenta.vencido ? 'cuenta' : null)
   const [, refrescar] = useState(0)
   const [ruta, setRuta] = useState(location.hash)
   useEffect(() => { const f = () => { setRuta(location.hash); if (location.hash === '#dueno') { setAbierto(null); scrollTo(0, 0) } }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
@@ -102,6 +105,7 @@ export default function App() {
         <button type="button" className="boton dudas" onClick={() => setAbierto('dudas')}>¿Dudas?</button>
       </div>
       {abierto === 'pedido' && <Pedido {...compra} datos={datos} setDatos={setDatos} perro={perro} nivel={nivel} prueba={prueba} setPrueba={setPrueba} cerrar={() => setAbierto(null)} abrirCuenta={() => setAbierto('cuenta')} registrar={(p) => p ? setPedidos((l) => [...l, { ...p, fecha: Date.now() }]) : cuenta.cargar().catch(() => {})} />}
+      {abierto === 'regreso' && <Regreso {...vuelta} alPagar={() => { setCarrito({}); cuenta.cargar().catch(() => {}) }} cerrar={() => { history.replaceState(null, '', location.pathname); setAbierto(null) }} />}
       {abierto === 'cuenta' && <Cuenta cuenta={cuenta} datos={datos} setDatos={setDatos} perro={perro} repetir={repetir} cerrar={() => setAbierto(null)} />}
       {abierto === 'dudas' && <Dudas charla={charla} setCharla={setCharla} cerrar={() => setAbierto(null)} ir={ir} />}
     </>

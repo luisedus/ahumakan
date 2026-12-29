@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { VARIANTES, foto } from '../datos.js'
 import { CONFIG } from '../config.js'
 import { MUNICIPIOS, descuentoCompra, opcionesEnvio } from '../lib/envio.js'
-import { guardarPedido, nuevoId, elegirPago } from '../lib/bd.js'
+import { guardarPedido, nuevoId, pagarAlRecibir, pagarEnLinea, pagarPorTransferencia } from '../lib/bd.js'
 import { calcularPorcion } from '../lib/calculadora.js'
 import { enlaceWhatsApp, mensajePedido, pesos, resumen, telefonoValido } from '../lib/pedido.js'
 import { REPETIR, fechaTexto, horaTexto } from '../lib/agenda.js'
@@ -32,7 +32,7 @@ export default function Pedido({ carrito, poner, datos, setDatos, nivel, prueba,
   const agendado = zona && cita.dia && cita.hora
   const repetir = agendado ? datos.repetir || 0 : 0
   // Sin envío definido no hay total que transferir.
-  const formas = [['entrega', 'Al recibir', 'Lo acuerdas con el dueño', 'al recibir'], ['transferencia', 'Transferencia', 'Desde la app de tu banco', 'transferencia'], ['oxxo', 'Depósito en OXXO', 'En efectivo, en caja', 'depósito en OXXO']].filter(([k]) => k === 'entrega' || (CONFIG.pagos[k] && envio && envio.cliente !== null))
+  const formas = [['entrega', 'Al recibir', 'Lo acuerdas con el dueño', 'al recibir'], ['mercadopago', 'Pagar ahora', 'Tarjeta, transferencia u OXXO con Mercado Pago', 'en línea con Mercado Pago'], ['transferencia', 'Transferencia', 'Desde la app de tu banco', 'transferencia']].filter(([k]) => k === 'entrega' || (CONFIG.pagos[k] && envio && envio.cliente !== null))
   const pago = formas.some(([k]) => k === datos.pago) ? datos.pago : 'entrega'
   const escribir = (k) => (e) => setDatos({ ...datos, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
   const faltaMinimo = domicilio ? CONFIG.compraMinima - r.subtotal : 0
@@ -63,7 +63,15 @@ export default function Pedido({ carrito, poner, datos, setDatos, nivel, prueba,
         zona: zona ? zona.id : null, dia: agendado ? cita.dia : null, hora: agendado ? cita.hora : null, repetir: repetir || null, productos: Object.fromEntries(r.lineas.map((l) => [l.id, l.cantidad])) })
       apartado = true
       registrar(null)
-      if (formas.length > 1) cobro = await elegirPago(id, pago).catch(() => null)
+      if (pago === 'transferencia') cobro = await pagarPorTransferencia(id).catch(() => null)
+      if (pago === 'entrega' && intento.current.listo) await pagarAlRecibir(id).catch(() => {})
+      if (pago === 'mercadopago') {
+        const enlaceMP = await pagarEnLinea(id).catch(() => null)
+        if (enlaceMP) {
+          if (!intento.current.listo) registrar({ carrito, total, kg: r.kg })
+          return location.assign(enlaceMP)
+        }
+      }
     } catch (e) {
       if (e.message?.includes('HORARIO_OCUPADO')) { ventana?.close(); setVuelta((n) => n + 1); return setEstado('ocupado') }
       // Si la base falla, el pedido llega de todos modos por WhatsApp.
@@ -76,7 +84,7 @@ export default function Pedido({ carrito, poner, datos, setDatos, nivel, prueba,
     setEstado({ enlace, apartado, huella, cobro, pago })
   }
   return (
-    <Panel titulo="Mi pedido" nota="Lo confirmas por WhatsApp" cerrar={cerrar}>
+    <Panel titulo="Mi pedido" nota={pago === 'mercadopago' ? 'Se confirma al recibir tu pago' : 'Lo confirmas por WhatsApp'} cerrar={cerrar}>
       <div className="cuerpo">
         {r.lineas.map((l) => <div className="tarjeta renglon" key={l.id}><img src={foto(l.foto)} alt="" /><div><h4>{l.nombre}</h4><p>{l.presentacion}, {pesos(l.precio)}</p><Contador n={l.cantidad} nombre={l.nombre} cambiar={(n) => poner(l.id, n)} /></div><b>{pesos(l.total)}</b></div>)}
         <label className="campo" htmlFor="nombre">Tu nombre<input id="nombre" autoComplete="name" value={datos.nombre || ''} onChange={escribir('nombre')} /></label>
@@ -107,10 +115,10 @@ export default function Pedido({ carrito, poner, datos, setDatos, nivel, prueba,
         {estado === 'ocupado' && <p className="falta" role="alert">Alguien acaba de tomar esa hora. Elige otra, por favor.</p>}
         {estado.huella === huella && estado.pago === pago ? <div className="tarjeta ahorro" role="status" ref={(e) => e && !e.dataset.visto && (e.dataset.visto = 1, e.scrollIntoView({ block: 'center' }))}>
             {estado.apartado && agendado && <p><b>Apartamos el {fechaTexto(cita.dia)} a las {horaTexto(cita.hora)}.</b></p>}
-            {estado.cobro ? <Pago cobro={estado.cobro} /> : pago !== 'entrega' && <p>No pudimos mostrar los datos. El dueño te los manda por WhatsApp.</p>}
+            {estado.cobro ? <Pago cobro={estado.cobro} /> : pago !== 'entrega' && <p>{pago === 'mercadopago' ? 'No pudimos abrir Mercado Pago. No se te cobró nada; acuerda el pago con el dueño por WhatsApp.' : 'No pudimos mostrar los datos. El dueño te los manda por WhatsApp.'}</p>}
             <p>{estado.cobro ? 'Último paso: ' : ''}{estado.cobro ? 'envía' : 'Envía'} tu pedido por WhatsApp para que el dueño lo confirme.</p>
             <a className="boton" href={estado.enlace} target="_blank" rel="noreferrer">Enviar por WhatsApp</a></div>
-          : falta ? <p className="falta" role="status">{falta}</p> : <button type="button" className="boton" disabled={estado === 'enviando'} onClick={enviar}>{estado === 'enviando' ? 'Apartando…' : pago === 'transferencia' ? 'Continuar y ver la CLABE' : pago === 'oxxo' ? 'Continuar y ver los datos de OXXO' : 'Enviar pedido por WhatsApp'}</button>}
+          : falta ? <p className="falta" role="status">{falta}</p> : <button type="button" className="boton" disabled={estado === 'enviando'} onClick={enviar}>{estado === 'enviando' ? 'Apartando…' : pago === 'transferencia' ? 'Continuar y ver la CLABE' : pago === 'mercadopago' ? `Continuar y pagar ${pesos(total)}` : 'Enviar pedido por WhatsApp'}</button>}
         <label className="campo prueba" htmlFor="prueba">Solo para esta prueba: ver la página como<select id="prueba" value={prueba} onChange={(e) => setPrueba(e.target.value)}><option value="">Mi historial real</option><option value="registrado">Cliente registrado</option></select></label>
       </div>
     </Panel>
