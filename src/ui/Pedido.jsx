@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { VARIANTES, foto } from '../datos.js'
 import { CONFIG } from '../config.js'
 import { MUNICIPIOS, descuentoCompra, opcionesEnvio } from '../lib/envio.js'
-import { guardarPedido, nuevoId, pagarPorTransferencia } from '../lib/bd.js'
+import { guardarPedido, nuevoId, elegirPago } from '../lib/bd.js'
 import { calcularPorcion } from '../lib/calculadora.js'
 import { enlaceWhatsApp, mensajePedido, pesos, resumen, telefonoValido } from '../lib/pedido.js'
 import { REPETIR, fechaTexto, horaTexto } from '../lib/agenda.js'
@@ -32,8 +32,8 @@ export default function Pedido({ carrito, poner, datos, setDatos, nivel, prueba,
   const agendado = zona && cita.dia && cita.hora
   const repetir = agendado ? datos.repetir || 0 : 0
   // Sin envío definido no hay total que transferir.
-  const puedeTransferir = CONFIG.transferencia && envio && envio.cliente !== null
-  const pago = puedeTransferir && datos.pago === 'transferencia' ? 'transferencia' : 'entrega'
+  const formas = [['entrega', 'Al recibir', 'Lo acuerdas con el dueño', 'al recibir'], ['transferencia', 'Transferencia', 'Desde la app de tu banco', 'transferencia'], ['oxxo', 'Depósito en OXXO', 'En efectivo, en caja', 'depósito en OXXO']].filter(([k]) => k === 'entrega' || (CONFIG.pagos[k] && envio && envio.cliente !== null))
+  const pago = formas.some(([k]) => k === datos.pago) ? datos.pago : 'entrega'
   const escribir = (k) => (e) => setDatos({ ...datos, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
   const faltaMinimo = domicilio ? CONFIG.compraMinima - r.subtotal : 0
   const falta = !datos.nombre?.trim() ? 'Escribe tu nombre.'
@@ -45,15 +45,15 @@ export default function Pedido({ carrito, poner, datos, setDatos, nivel, prueba,
     : zona && cita.dia && !cita.hora ? 'Elige la hora de tu entrega.' : ''
   if (!r.piezas) return <Panel titulo="Mi pedido" nota="Aún no agregas nada" cerrar={cerrar}><div className="cuerpo"><p>Elige una fórmula y aparecerá aquí.</p><button type="button" className="boton" onClick={cerrar}>Ver fórmulas</button></div></Panel>
   // El mismo pedido conserva su folio aunque presione enviar dos veces.
-  const huella = JSON.stringify([carrito, datos.entrega, municipio, datos.direccion, datos.telefono, datos.nombre, datos.zona, cita, repetir, pago])
+  const huella = JSON.stringify([carrito, datos.entrega, municipio, datos.direccion, datos.telefono, datos.nombre, datos.zona, cita, repetir])
   if (intento.current.huella !== huella) intento.current = { huella, id: nuevoId() }
   const { id } = intento.current
   const texto = (apartado) => mensajePedido({ ...r, envio, descuento, folio: id.slice(0, 6).toUpperCase(),
     cita: { zona: zona && zona.nombre, cuando: agendado ? `${fechaTexto(cita.dia)}, ${horaTexto(cita.hora)}${apartado ? '' : ' (por confirmar)'}` : conAgenda ? 'por confirmar' : '', repetir: repetir ? REPETIR.find(([n]) => n === repetir)[1].toLowerCase() : '' },
-    datos: { ...datos, municipio, pago: puedeTransferir ? (pago === 'transferencia' ? 'transferencia' : 'al recibir') : '', perro: datos.conPerro ? `${perro.nombre?.trim() ? `${perro.nombre.trim()}, ` : ''}${perro.raza}, ${perro.peso} kg` : '' } })
+    datos: { ...datos, municipio, pago: formas.length > 1 ? formas.find(([k]) => k === pago)[3] : '', perro: datos.conPerro ? `${perro.nombre?.trim() ? `${perro.nombre.trim()}, ` : ''}${perro.raza}, ${perro.peso} kg` : '' } })
   const enviar = async () => {
-    // La ventana se abre en el toque para que el navegador no la bloquee.
-    const ventana = window.open('', '_blank')
+    // La ventana se abre en el toque para que el navegador no la bloquee. Si va a pagar antes, primero ve los datos aquí.
+    const ventana = pago === 'entrega' ? window.open('', '_blank') : null
     setEstado('enviando')
     const meta = { bajar: parseFloat(perro.bajar) || perro.peso * 0.9, subir: parseFloat(perro.subir) || perro.peso * 1.1 }[perro.objetivo]
     const { gramos } = datos.conPerro ? calcularPorcion({ peso: parseFloat(perro.peso), etapa: perro.etapa, objetivo: perro.objetivo, meta }, CONFIG.kcalPorKg) : {}
@@ -63,7 +63,7 @@ export default function Pedido({ carrito, poner, datos, setDatos, nivel, prueba,
         zona: zona ? zona.id : null, dia: agendado ? cita.dia : null, hora: agendado ? cita.hora : null, repetir: repetir || null, productos: Object.fromEntries(r.lineas.map((l) => [l.id, l.cantidad])) })
       apartado = true
       registrar(null)
-      if (pago === 'transferencia') cobro = await pagarPorTransferencia(id).catch(() => null)
+      if (formas.length > 1) cobro = await elegirPago(id, pago).catch(() => null)
     } catch (e) {
       if (e.message?.includes('HORARIO_OCUPADO')) { ventana?.close(); setVuelta((n) => n + 1); return setEstado('ocupado') }
       // Si la base falla, el pedido llega de todos modos por WhatsApp.
@@ -100,13 +100,17 @@ export default function Pedido({ carrito, poner, datos, setDatos, nivel, prueba,
           <div><span>Envío</span><span>{envio ? precio(envio) : 'Por elegir'}</span></div>
           <div className="suma"><span>Total{envio?.cliente === null && ' sin envío'}</span><b className="grande">{pesos(total)}</b></div>
         </div>
-        {puedeTransferir && <fieldset className="entregas"><legend>¿Cómo quieres pagar?</legend>
-          {[['entrega', 'Al recibir', 'Lo acuerdas con el dueño'], ['transferencia', 'Transferencia', 'Te damos los datos al enviar tu pedido']].map(([k, t, d]) => <label key={k} htmlFor={`p-${k}`} className={pago === k ? 'elegida' : ''}><input id={`p-${k}`} type="radio" name="pago" value={k} checked={pago === k} onChange={escribir('pago')} /><span><b>{t}</b><small>{d}</small></span></label>)}
+        {formas.length > 1 && <fieldset className="entregas"><legend>¿Cómo quieres pagar?</legend>
+          {formas.map(([k, t, d]) => <label key={k} htmlFor={`p-${k}`} className={pago === k ? 'elegida' : ''}><input id={`p-${k}`} type="radio" name="pago" value={k} checked={pago === k} onChange={escribir('pago')} /><span><b>{t}</b><small>{d}</small></span></label>)}
         </fieldset>}
         {ahorro > 0 && <div className="tarjeta ahorro"><p>Regístrate gratis y ahorra <b>{pesos(Math.round(ahorro * 100) / 100)}</b> en este pedido. Es opcional.</p><button type="button" className="boton borde" onClick={abrirCuenta}>Registrarme</button></div>}
         {estado === 'ocupado' && <p className="falta" role="alert">Alguien acaba de tomar esa hora. Elige otra, por favor.</p>}
-        {estado.huella === huella ? <div className="tarjeta ahorro" role="status"><p><b>{estado.apartado && agendado ? `Apartamos el ${fechaTexto(cita.dia)} a las ${horaTexto(cita.hora)}.` : 'Tu pedido está listo.'}</b> Falta que presiones enviar en WhatsApp para que el dueño lo confirme.</p><a className="boton" href={estado.enlace} target="_blank" rel="noreferrer">Abrir WhatsApp</a>{estado.cobro ? <Pago cobro={estado.cobro} /> : estado.pago === 'transferencia' && <p>El dueño te manda por WhatsApp los datos para transferir.</p>}</div>
-          : falta ? <p className="falta" role="status">{falta}</p> : <button type="button" className="boton" disabled={estado === 'enviando'} onClick={enviar}>{estado === 'enviando' ? 'Apartando…' : 'Enviar pedido por WhatsApp'}</button>}
+        {estado.huella === huella && estado.pago === pago ? <div className="tarjeta ahorro" role="status" ref={(e) => e && !e.dataset.visto && (e.dataset.visto = 1, e.scrollIntoView({ block: 'center' }))}>
+            {estado.apartado && agendado && <p><b>Apartamos el {fechaTexto(cita.dia)} a las {horaTexto(cita.hora)}.</b></p>}
+            {estado.cobro ? <Pago cobro={estado.cobro} /> : pago !== 'entrega' && <p>No pudimos mostrar los datos. El dueño te los manda por WhatsApp.</p>}
+            <p>{estado.cobro ? 'Último paso: ' : ''}{estado.cobro ? 'envía' : 'Envía'} tu pedido por WhatsApp para que el dueño lo confirme.</p>
+            <a className="boton" href={estado.enlace} target="_blank" rel="noreferrer">Enviar por WhatsApp</a></div>
+          : falta ? <p className="falta" role="status">{falta}</p> : <button type="button" className="boton" disabled={estado === 'enviando'} onClick={enviar}>{estado === 'enviando' ? 'Apartando…' : pago === 'transferencia' ? 'Continuar y ver la CLABE' : pago === 'oxxo' ? 'Continuar y ver los datos de OXXO' : 'Enviar pedido por WhatsApp'}</button>}
         <label className="campo prueba" htmlFor="prueba">Solo para esta prueba: ver la página como<select id="prueba" value={prueba} onChange={(e) => setPrueba(e.target.value)}><option value="">Mi historial real</option><option value="registrado">Cliente registrado</option></select></label>
       </div>
     </Panel>

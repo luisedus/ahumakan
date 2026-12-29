@@ -10,7 +10,7 @@ export default function Dudas({ charla, setCharla, cerrar, ir }) {
   const [texto, setTexto] = useState('')
   const fin = useRef(null)
   useEffect(() => { fin.current?.scrollIntoView({ block: 'end' }) }, [charla])
-  const enviar = (t) => { if (t.trim()) { setCharla([...charla, { yo: true, texto: t.trim() }, responder(t, PRODUCTOS, CONFIG.transferencia)]); setTexto('') } }
+  const enviar = (t) => { if (t.trim()) { setCharla([...charla, { yo: true, texto: t.trim() }, responder(t, PRODUCTOS, CONFIG.pagos)]); setTexto('') } }
   const enlace = enlaceWhatsApp(CONFIG.whatsapp, 'Hola, tengo una duda. Esto pregunté en la página:\n' + charla.filter((m) => m.yo).slice(-6).map((m) => '• ' + m.texto).join('\n'))
   return (
     <Panel titulo="¿Dudas?" nota="Responde el asistente automático" cerrar={cerrar}>

@@ -12,15 +12,15 @@ const wa = (p, t) => enlaceWhatsApp('52' + p.telefono, t)
 const nombre = (p) => p.nombre.split(' ')[0]
 const TEXTO = {
   confirmar: (p) => `Hola ${nombre(p)}, un gusto saludarte. ${p.automatico ? `Tu pedido de siempre está agendado ${cuando(p)}: ${compra(p)}. ¿Te lo llevamos?` : `Recibimos tu pedido ${p.folio}${cuando(p) ? ` para entregarlo ${cuando(p)}` : ''}: ${compra(p)}. Total: ${pesos(+p.total)}${p.envio === null ? ' más envío' : ''}. ¿Lo confirmamos?`}`,
-  cobrar: (p, c) => `Hola ${nombre(p)}, te comparto los datos para transferir ${pesos(+p.total)} de tu pedido ${p.folio}.\nCLABE: ${c.clabe}\nTitular: ${c.titular}\nBanco: ${c.banco}\nConcepto: ${p.folio}\n¿Me mandas tu comprobante, por favor?`,
+  cobrar: (p, c) => `Hola ${nombre(p)}, te comparto los datos para ${p.metodo_pago === 'oxxo' ? 'depositar en OXXO' : 'transferir'} ${pesos(+p.total)} de tu pedido ${p.folio}.\n${p.metodo_pago === 'oxxo' ? `Número: ${c.oxxo_numero}\nBanco: ${c.oxxo_banco}` : `CLABE: ${c.clabe}\nBanco: ${c.banco}`}\nTitular: ${c.titular}\nFolio: ${p.folio}\n¿Me mandas tu comprobante, por favor?`,
   seguimiento: (p) => `Hola ${nombre(p)}, un gusto saludarte. ¿Cómo estás? ¿Cómo le fue a tu kanhijo con su alimento, le gustó? Cualquier duda, aquí estamos.`,
   recordatorio: (p) => `¡Qué tal, ${nombre(p)}! La comida de tu kanhijo ya está por terminarse. ¿Gustas que te agende un pedido?`,
 }
 
 function ejemplo() {
   const zona = CONFIG.zonas[0], libres = horariosDe(zona.dia, hoy(), CONFIG)
-  const p = (i, x) => ({ id: 'e' + i, folio: 'EJEMP' + i, telefono: '4490000000', direccion: 'Calle de ejemplo ' + i, municipio: CONFIG.municipio, entrega: 'domicilio', zona_id: zona.id, entrega_dia: libres[i].dia, entrega_hora: libres[i].hora, envio: 30, total: 400, repetir_semanas: null, automatico: false, estado: 'pendiente', creado_en: new Date().toISOString(), pedido_productos: [{ producto_id: 'pk6-mixto', cantidad: 1 }], ...x })
-  const pedidos = [p(0, { nombre: 'Cliente Uno', estado: 'confirmado', repetir_semanas: 2 }), p(1, { nombre: 'Cliente Dos', metodo_pago: 'transferencia' }), p(3, { nombre: 'Cliente Tres', automatico: true, repetir_semanas: 2 })]
+  const p = (i, x) => ({ id: 'e' + i, folio: 'EJEMP' + i, telefono: '4490000000', direccion: 'Calle de ejemplo ' + i, municipio: CONFIG.municipio, entrega: 'domicilio', zona_id: zona.id, entrega_dia: libres[i].dia, entrega_hora: libres[i].hora, envio: 30, total: 400, repetir_semanas: null, automatico: false, estado: 'pendiente', metodo_pago: 'entrega', creado_en: new Date().toISOString(), pedido_productos: [{ producto_id: 'pk6-mixto', cantidad: 1 }], ...x })
+  const pedidos = [p(0, { nombre: 'Cliente Uno', estado: 'confirmado', repetir_semanas: 2 }), p(1, { nombre: 'Cliente Dos', metodo_pago: 'transferencia' }), p(3, { nombre: 'Cliente Tres', automatico: true, repetir_semanas: 2, metodo_pago: 'oxxo' })]
   return { pedidos, avisos: [{ id: 'a1', tipo: 'seguimiento', para_el: hoy(), pedidos: p(4, { nombre: 'Cliente Cuatro' }) }, { id: 'a2', tipo: 'recordatorio', para_el: hoy(), pedidos: p(5, { nombre: 'Cliente Cinco' }) }], comentarios: [{ id: 'c1', nombre: 'Cliente Seis', perro: 'Perro de ejemplo', estrellas: 5, texto: 'Comentario de ejemplo.' }], cerrados: [] }
 }
 
@@ -34,7 +34,7 @@ function Tarjeta({ p, cobro, cambiar, mover, pagar }) {
       <p><b>{p.nombre}</b>, {p.telefono}<br />{compra(p)}</p>
       {p.direccion && <p><a href={mapa} target="_blank" rel="noreferrer">{p.direccion}</a>{p.municipio !== CONFIG.municipio && `, ${p.municipio}`}</p>}
       <p><b className="grande">{pesos(+p.total)}</b> {p.envio === null ? 'más envío' : ''} <small>Folio {p.folio}{p.repetir_semanas && `. ${REPETIR.find(([n]) => n === p.repetir_semanas)[1]}`}</small></p>
-      <p>{p.pagado_en ? <b>Pagado</b> : p.metodo_pago === 'transferencia' ? <b>Transferencia por revisar</b> : 'Paga al recibir'}{' '}<button type="button" className="enlace" onClick={() => (p.pagado_en || confirm('¿Ya viste el dinero en la cuenta o lo recibiste? No basta con la captura del cliente.')) && pagar(p)}>{p.pagado_en ? 'Quitar pagado' : 'Marcar pagado'}</button>{!p.pagado_en && p.envio !== null && cobro?.clabe && <a className="enlace" href={wa(p, TEXTO.cobrar(p, cobro))} target="_blank" rel="noreferrer">Mandar datos</a>}</p>
+      <p>{p.pagado_en ? <b>Pagado</b> : p.metodo_pago !== 'entrega' ? <b>{p.metodo_pago === 'oxxo' ? 'Depósito en OXXO' : 'Transferencia'} por revisar</b> : 'Paga al recibir'}{' '}<button type="button" className="enlace" onClick={() => (p.pagado_en || confirm('¿Ya viste el dinero en la cuenta o lo recibiste? No basta con la captura del cliente.')) && pagar(p)}>{p.pagado_en ? 'Quitar pagado' : 'Marcar pagado'}</button>{!p.pagado_en && p.envio !== null && (p.metodo_pago === 'oxxo' ? cobro?.oxxo_numero : cobro?.clabe) && <a className="enlace" href={wa(p, TEXTO.cobrar(p, cobro))} target="_blank" rel="noreferrer">Mandar datos</a>}</p>
       <div className="botones">
         {p.estado === 'pendiente' && <><a className="boton borde" href={wa(p, TEXTO.confirmar(p))} target="_blank" rel="noreferrer">Escribirle</a><button type="button" className="boton" onClick={() => cambiar(p, 'confirmado')}>Confirmar</button></>}
         {p.estado === 'confirmado' && <><a className="boton borde" href={wa(p, `Hola ${nombre(p)}, `)} target="_blank" rel="noreferrer">Escribirle</a><button type="button" className="boton" onClick={() => cambiar(p, 'entregado')}>Entregado</button></>}
@@ -59,7 +59,7 @@ export default function Dueno({ salir }) {
       c.from('avisos').select(`id,tipo,para_el,pedidos(${campos})`).is('enviado_en', null).lte('para_el', hoy()).order('para_el').limit(100),
       c.from('comentarios').select('id,nombre,perro,estrellas,texto').eq('aprobado', false).order('creado_en').limit(50),
       c.from('dias_sin_entrega').select('dia').gte('dia', hoy()),
-      c.from('cobro').select('clabe,titular,banco').maybeSingle(),
+      c.from('cobro').select('clabe,titular,banco,oxxo_numero,oxxo_banco').maybeSingle(),
     ])
     const mal = r.find((q) => q.error)
     if (mal) return setError('No se pudo cargar. Revisa tu conexión.')

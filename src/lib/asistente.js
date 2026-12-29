@@ -2,7 +2,7 @@ import { pesos } from './pedido.js'
 const limpiar = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
 // Respuestas fijas con datos de Ahumakan. Si nada coincide, pasa al dueño.
-export function responder(pregunta, productos, transferencia = false) {
+export function responder(pregunta, productos, pagos = {}) {
   const p = limpiar(pregunta)
   const hay = (...x) => x.some((w) => new RegExp('\\b' + w).test(p))
   if (hay('vomit', 'diarrea', 'sangre', 'enferm', 'medic', 'operad', 'rinon', 'renal', 'pancrea', 'diabet', 'gestan', 'embaraz', 'prena', 'lactan'))
@@ -11,8 +11,8 @@ export function responder(pregunta, productos, transferencia = false) {
     return { texto: 'Equino + Omega es libre de pollo, pero contiene huevo. También lleva equino, hígado de res y aceite de pescado. Si tu perro tiene una alergia diagnosticada, revisa los ingredientes con tu veterinario.', producto: 'equino' }
   if (hay('hoy', 'manana', 'horario', 'hora', 'cuando llega', 'tardan', 'tarda'))
     return { texto: 'Entregamos de 2 pm a 9 pm y cada zona tiene su día: lunes Norte, miércoles Centro, jueves Sur, viernes Poniente y sábado Oriente. Al hacer tu pedido eliges una hora libre. El tiempo de entrega puede variar según la demanda y la distancia. Si necesitas otra cosa, te paso con el dueño.', dueno: true }
-  if (hay('transfer', 'clabe', 'deposit'))
-    return { texto: transferencia ? 'Sí. Al terminar tu pedido elige transferencia y te damos los datos y tu folio. Nunca te pediremos claves ni contraseñas.' : 'Eso lo confirma el dueño. Te paso a su WhatsApp con esta conversación.', dueno: !transferencia }
+  if (hay('transfer', 'clabe', 'deposit', 'oxxo'))
+    return { texto: pagos.transferencia || pagos.oxxo ? `Sí. En tu pedido elige ${[pagos.transferencia && 'transferencia', pagos.oxxo && 'depósito en OXXO'].filter(Boolean).join(' o ')} y te mostramos los datos y tu folio. Nunca te pediremos claves ni contraseñas.` : 'Eso lo confirma el dueño. Te paso a su WhatsApp con esta conversación.', dueno: !(pagos.transferencia || pagos.oxxo) }
   if (hay('factura', 'queja', 'reclam', 'devol', 'pagar', 'pago', 'tarjeta', 'efectivo', 'dueno', 'persona', 'humano', 'mayoreo'))
     return { texto: 'Eso lo confirma el dueño. Te paso a su WhatsApp con esta conversación para que no repitas nada.', dueno: true }
   if (hay('envio', 'entrega', 'domicilio', 'reparto', 'llevan', 'costo de env'))
