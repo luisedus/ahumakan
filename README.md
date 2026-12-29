@@ -42,9 +42,16 @@ Un producto con `variantes: []` muestra "Preguntar precio".
 - Al confirmar un pedido que se repite, la base aparta la siguiente fecha con la misma hora, o la más cercana libre.
 - El panel está en `/#dueno` y solo abre con la cuenta del dueño. En la vista previa muestra datos de ejemplo.
 
+## Pago por transferencia
+
+- La CLABE, el titular y el banco se escriben en la tabla `cobro` desde el Table Editor de Supabase. **Nunca en este repo ni en `src/`.**
+- Con los tres datos completos, la página ofrece transferencia. Si se borran, deja de ofrecerla.
+- Nadie puede cambiar la CLABE desde la página, ni con la cuenta del dueño.
+- La página no detecta el depósito: el dueño lo revisa en su banco y presiona "Marcar pagado".
+
 ## Pendiente
 
 - Configurar SMTP y la URL del sitio en Supabase Auth: sin SMTP solo llegan correos al equipo del proyecto.
-- Snacks (faltan fotos), membresía VIP y pagos con Mercado Pago.
-- Aviso de privacidad y revisión de la calculadora por un médico veterinario.
+- Snacks (faltan fotos), membresía VIP (en espera) y pagos con tarjeta.
+- Aviso de privacidad.
 - Quitar el campo "Solo para esta prueba" de `src/ui/Pedido.jsx` antes de publicar.

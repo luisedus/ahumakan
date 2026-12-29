@@ -12,7 +12,7 @@ describe('envío', () => {
   const casa = (x) => opcionesEnvio(x, CONFIG)[1].cliente
   it('cobra $30 parejo y es gratis desde 10 kg', () => {
     expect([1, 9.5, 10, 10.5].map((kg) => casa({ kg }))).toEqual([30, 30, 0, 0])
-    expect(casa({ kg: 10.5, municipio: 'Jesús María' })).toBe(null)
+    expect([casa({ kg: 6.5, municipio: 'Jesús María' }), casa({ kg: 10.5, municipio: 'Jesús María' }), casa({ kg: 10.5, municipio: 'Calvillo' })]).toEqual([50, 0, null])
     expect(opcionesEnvio({ kg: 1, municipio: 'Calvillo' }, CONFIG)[0].cliente).toBe(0)
   })
   it('premia el registro en compras grandes', () => {

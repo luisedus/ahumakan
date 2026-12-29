@@ -29,6 +29,7 @@ export function mensajePedido({ lineas, subtotal, envio, descuento = 0, datos, f
     ...(cita?.repetir ? [`Repetir: ${cita.repetir}`] : []),
     `Envío: ${envio.cliente === null ? 'por confirmar' : envio.cliente === 0 ? 'gratis' : pesos(envio.cliente)}`,
     `Total: ${pesos(total)}${envio.cliente === null ? ' más envío' : ''}`,
+    ...(datos.pago ? [`Pago: ${datos.pago}`] : []),
     '',
     `Nombre: ${datos.nombre}`,
     ...(envio.id === 'punto' ? [] : [`Dirección: ${datos.direccion}, ${datos.municipio}`]),

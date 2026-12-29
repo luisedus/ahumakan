@@ -2,12 +2,13 @@ export const MUNICIPIOS = ['Aguascalientes', 'Jesús María', 'San Francisco de 
 
 // cliente === null significa que el dueño confirma el precio.
 export function opcionesEnvio({ municipio, kg }, config) {
-  const cerca = (municipio || config.municipio) === config.municipio
+  const muni = municipio || config.municipio
+  const precio = muni === config.municipio ? config.envioFijo : config.envioMunicipios[muni] ?? null
   const gratis = kg >= config.envioGratisKg
   return [
     { id: 'punto', nombre: config.punto.nombre, cliente: 0, motivo: config.punto.nombre },
-    { id: 'domicilio', nombre: 'A domicilio', cliente: !cerca ? null : gratis ? 0 : config.envioFijo,
-      motivo: !cerca ? 'El dueño te confirma el precio para tu municipio' : gratis ? `Gratis por llevar ${config.envioGratisKg} kg o más` : `Gratis desde ${config.envioGratisKg} kg` },
+    { id: 'domicilio', nombre: 'A domicilio', cliente: precio === null ? null : gratis ? 0 : precio,
+      motivo: precio === null ? 'El dueño te confirma el precio para tu municipio' : gratis ? `Gratis por llevar ${config.envioGratisKg} kg o más` : `Gratis desde ${config.envioGratisKg} kg` },
   ]
 }
 

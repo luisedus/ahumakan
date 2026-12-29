@@ -75,7 +75,8 @@ select pg_temp.ok(pg_temp.frec('{{45,7},{100,7}}'), '7 es grande');
 select pg_temp.ok(not pg_temp.frec('{}'), 'sin pedidos');
 select pg_temp.ok((select envio=0 and descuento=0 from privado.cotizar('punto',null,null,60,1,true,false)), 'punto sin mínimo');
 select pg_temp.ok((select envio=30 from privado.cotizar('domicilio',null,'Aguascalientes',370,6.5,true,true)), 'frecuente paga envío');
-select pg_temp.ok((select envio is null and descuento=0 from privado.cotizar('domicilio',null,'Jesús María',590,10.5,true,false)), 'otro municipio por confirmar');
+select pg_temp.ok((select envio is null and descuento=0 from privado.cotizar('domicilio',null,'Calvillo',590,10.5,true,false)), 'otro municipio por confirmar');
+select pg_temp.ok((select envio=50 from privado.cotizar('domicilio',null,'Jesús María',370,6.5,true,false)) and (select envio=0 from privado.cotizar('domicilio',null,'Jesús María',590,10.5,true,false)), 'Jesús María');
 select pg_temp.ok((select envio=0 and descuento=29.5 from privado.cotizar('punto',null,null,590,10.5,true,false)), 'grande en el punto');
 
 -- ---------- Agenda ----------
@@ -119,5 +120,24 @@ reset role;
 update public.pedidos set creado_en=now()-interval '25 hours' where telefono='4491000003';
 select pg_temp.pide(4,'4491000004','norte',(select min(dia)+14 from lib),'14:00');
 select pg_temp.ok((select entrega_hora is null from public.pedidos where telefono='4491000003'), 'libera pendiente viejo');
+
+-- ---------- Cobro (CLABE inventada, solo para probar) ----------
+select pg_temp.ok(not public.acepta_transferencia(), 'sin datos no se ofrece');
+select pg_temp.niega($$update public.cobro set clabe='000000000000000001'$$, 'CLABE con dígito incorrecto');
+select pg_temp.niega($$update public.cobro set clabe='1234'$$, 'CLABE corta');
+update public.cobro set clabe='032180000118359719', titular='Prueba', banco='Banco';
+set local role anon; select pg_temp.soy(null);
+select pg_temp.ok(public.acepta_transferencia(), 'se ofrece');
+select pg_temp.niega('select * from public.cobro', 'invitado lee cobro');
+select pg_temp.ok(public.pagar_por_transferencia('30000000-0000-4000-8000-000000000099') is null, 'pedido inexistente');
+select pg_temp.ok((public.pagar_por_transferencia('30000000-0000-4000-8000-000000000004')->>'total')::numeric=330, 'datos con su total');
+set local role authenticated; select pg_temp.soy('b0000000-0000-4000-8000-000000000002');
+select pg_temp.niega('select * from public.cobro', 'cliente lee cobro');
+select pg_temp.niega($$update public.pedidos set pagado_en=now()$$, 'cliente se marca pagado');
+select pg_temp.soy('d0000000-0000-4000-8000-000000000003');
+select pg_temp.niega($$update public.cobro set banco='x'$$, 'la CLABE no se cambia desde la página');
+update public.pedidos set pagado_en=now() where id='30000000-0000-4000-8000-000000000004';
+select pg_temp.ok(public.pagar_por_transferencia('30000000-0000-4000-8000-000000000004') is null, 'pagado ya no da datos');
+reset role;
 select 'TODO BIEN' as resultado;
 rollback;

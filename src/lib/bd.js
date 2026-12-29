@@ -14,12 +14,12 @@ bd?.catch(() => {})
 export async function cargarTienda() {
   if (!bd) return false
   const c = await bd
-  const [a, p, z] = await Promise.all([c.from('ajustes').select('*').single(), c.from('productos').select('*'), c.from('zonas').select('*').order('dia')])
+  const [a, p, z, t] = await Promise.all([c.from('ajustes').select('*').single(), c.from('productos').select('*'), c.from('zonas').select('*').order('dia'), c.rpc('acepta_transferencia')])
   if (a.error || p.error || z.error) return false
   const x = a.data
   Object.assign(CONFIG, {
     envioFijo: +x.envio_fijo, envioGratisKg: +x.envio_gratis_kg, compraMinima: +x.compra_minima, descuentoGrande: +x.descuento_grande,
-    compraGrandeKg: +x.compra_grande_kg, comprasPorMes: x.compras_por_mes, diasAvisoAntes: x.dias_aviso_antes, municipio: x.municipio,
+    compraGrandeKg: +x.compra_grande_kg, comprasPorMes: x.compras_por_mes, diasAvisoAntes: x.dias_aviso_antes, municipio: x.municipio, envioMunicipios: x.envio_municipios, transferencia: t.data === true,
     agenda: { inicio: x.hora_inicio.slice(0, 5), porHora: x.entregas_por_hora, porDia: x.entregas_por_dia, semanas: x.semanas_agenda }, zonas: z.data,
   })
   const porId = Object.fromEntries(p.data.map((v) => [v.id, { precio: +v.precio, kg: +v.kg, agotado: !v.disponible }]))
@@ -43,6 +43,13 @@ export async function guardarPedido(pedido) {
   if (!bd) throw new Error('La vista previa no aparta horarios')
   const { error } = await (await bd).rpc('crear_pedido', { pedido })
   if (error) throw error
+}
+
+// Devuelve los datos para transferir ese pedido, o null si no aplica.
+export async function pagarPorTransferencia(pedido) {
+  const { data, error } = await (await bd).rpc('pagar_por_transferencia', { pedido })
+  if (error) throw error
+  return data
 }
 
 export async function leerComentarios() {
