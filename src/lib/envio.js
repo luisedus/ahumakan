@@ -1,57 +1,20 @@
-// Tarifas de Activa Delivery Service.
-export const TRAMOS = [
-  { hasta: 1.5, costo: 35, texto: 'Hasta 1.5 km' },
-  { hasta: 3, costo: 40, texto: 'De 1.6 a 3 km' },
-  { hasta: 5.5, costo: 50, texto: 'De 3.1 a 5.5 km' },
-  { hasta: 8, costo: 60, texto: 'De 5.6 a 8 km' },
-  { hasta: 10, costo: 70, texto: 'De 8.1 a 10 km' },
-]
 export const MUNICIPIOS = ['Aguascalientes', 'Jesús María', 'San Francisco de los Romo', 'Asientos', 'Calvillo', 'Cosío', 'El Llano', 'Pabellón de Arteaga', 'Rincón de Romos', 'San José de Gracia', 'Tepezalá']
-export const KM_EXTRA = 5
-export const RECARGO_LLUVIA = 20
-export const RECARGO_FESTIVO = 20
 
-export function tarifaRepartidor(km, { lluvia = false, festivo = false } = {}) {
-  if (!(km > 0)) return null
-  const tramo = TRAMOS.find((t) => km <= t.hasta)
-  const base = tramo ? tramo.costo : 70 + Math.ceil(km - 10) * KM_EXTRA
-  return base + (lluvia ? RECARGO_LLUVIA : 0) + (festivo ? RECARGO_FESTIVO : 0)
-}
-
-export function tarifaDidi(km, didi) {
-  return didi && km > 0 ? Math.ceil(Math.max(didi.minimo, didi.base + didi.porKm * km)) : null
-}
-
-// Compra mínima para que Ahumakan pueda pagar todo el envío.
-export const compraParaGratis = (tarifa, config) => Math.ceil(tarifa / config.maximoEnvio - 1e-9)
-
-// Mejor descuento que le toca al cliente, de 0 a 1.
-export function descuento({ municipio, subtotal = 0, tarifa, nivel }, config) {
-  if (tarifa !== null && subtotal >= compraParaGratis(tarifa, config)) return { parte: 1, motivo: 'Gratis por el monto de tu compra' }
-  if (nivel?.frecuente && municipio === config.municipio) return { parte: 1, motivo: 'Gratis por ser cliente frecuente' }
-  if (nivel?.frecuente) return { parte: config.descuentoForaneo, motivo: `${Math.round(config.descuentoForaneo * 100)} % menos por ser cliente frecuente` }
-  return { parte: config.descuentoEnvio, motivo: `${Math.round(config.descuentoEnvio * 100)} % menos, lo paga Ahumakan` }
-}
-
-// cliente === null significa que falta la distancia o la tarifa.
-export function opcionesEnvio({ km, municipio, subtotal, nivel }, config) {
-  const armar = (id, nombre, tarifa) => {
-    const d = descuento({ municipio: municipio || config.municipio, subtotal, tarifa, nivel }, config)
-    return { id, nombre, tarifa, motivo: d.motivo, cliente: d.parte === 1 ? 0 : tarifa === null ? null : Math.round(tarifa * (1 - d.parte) * 100) / 100 }
-  }
+// cliente === null significa que el dueño confirma el precio.
+export function opcionesEnvio({ municipio, kg }, config) {
+  const muni = municipio || config.municipio
+  const precio = muni === config.municipio ? config.envioFijo : config.envioMunicipios[muni] ?? null
+  const gratis = kg >= config.envioGratisKg
   return [
-    { id: 'punto', nombre: config.punto.nombre, tarifa: 0, cliente: 0, motivo: 'Entrega gratis en este punto' },
-    armar('didi', 'DiDi', tarifaDidi(km, config.didi)),
-    armar('activa', 'Activa', tarifaRepartidor(km, config)),
+    { id: 'punto', nombre: config.punto.nombre, cliente: 0, motivo: config.punto.nombre },
+    { id: 'domicilio', nombre: 'A domicilio', cliente: precio === null ? null : gratis ? 0 : precio,
+      motivo: precio === null ? 'El dueño te confirma el precio para tu municipio' : gratis ? `Gratis por llevar ${config.envioGratisKg} kg o más` : `Gratis desde ${config.envioGratisKg} kg` },
   ]
 }
 
-// Distancia en línea recta por 1.3, que se aproxima al recorrido por calle.
-export function distanciaKm(a, b) {
-  const r = (g) => (g * Math.PI) / 180
-  const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2
-  return 6371 * 2 * Math.asin(Math.sqrt(h)) * 1.3
-}
+// Registrados: descuento en compras grandes cuyo envío sale gratis.
+export const descuentoCompra = ({ envio, kg, subtotal, nivel }, config) =>
+  nivel?.registrado && envio?.cliente === 0 && kg >= config.envioGratisKg ? Math.round(subtotal * config.descuentoGrande * 100) / 100 : 0
 
 const DIA = 86400000
 // Reglas del dueño: hay que cumplir 3 meses seguidos para ser cliente frecuente.

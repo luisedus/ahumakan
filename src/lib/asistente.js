@@ -2,21 +2,27 @@ import { pesos } from './pedido.js'
 const limpiar = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
 // Respuestas fijas con datos de Ahumakan. Si nada coincide, pasa al dueño.
-export function responder(pregunta, productos) {
+export function responder(pregunta, productos, transferencia = false) {
   const p = limpiar(pregunta)
   const hay = (...x) => x.some((w) => new RegExp('\\b' + w).test(p))
   if (hay('vomit', 'diarrea', 'sangre', 'enferm', 'medic', 'operad', 'rinon', 'renal', 'pancrea', 'diabet', 'gestan', 'embaraz', 'prena', 'lactan'))
     return { texto: 'Eso lo debe revisar tu médico veterinario antes de cambiarle la comida. Si es urgente, llévalo ya. Si quieres, también puedes contarle al dueño.', dueno: true }
   if (hay('alerg', 'hipoalerg', 'sensib', 'no puede comer', 'intoleran'))
-    return { texto: 'Equino + Omega es libre de pollo. Lleva equino, hígado de res y aceite de pescado. Si tu perro tiene una alergia diagnosticada, revisa los ingredientes con tu veterinario.', producto: 'equino' }
+    return { texto: 'Equino + Omega es libre de pollo, pero contiene huevo. También lleva equino, hígado de res y aceite de pescado. Si tu perro tiene una alergia diagnosticada, revisa los ingredientes con tu veterinario.', producto: 'equino' }
   if (hay('hoy', 'manana', 'horario', 'hora', 'cuando llega', 'tardan', 'tarda'))
-    return { texto: 'El tiempo de entrega puede variar según la demanda y la distancia. El dueño te confirma el tuyo. Te paso a su WhatsApp con esta conversación.', dueno: true }
-  if (hay('factura', 'queja', 'reclam', 'devol', 'pagar', 'pago', 'tarjeta', 'transfer', 'efectivo', 'dueno', 'persona', 'humano', 'mayoreo'))
+    return { texto: 'Entregamos de 2 pm a 9 pm y cada zona tiene su día: lunes Norte, miércoles Centro, jueves Sur, viernes Poniente y sábado Oriente. Al hacer tu pedido eliges una hora libre. El tiempo de entrega puede variar según la demanda y la distancia. Si necesitas otra cosa, te paso con el dueño.', dueno: true }
+  if (hay('transfer', 'clabe', 'deposit'))
+    return { texto: transferencia ? 'Sí. Al terminar tu pedido elige transferencia y te damos los datos y tu folio. Nunca te pediremos claves ni contraseñas.' : 'Eso lo confirma el dueño. Te paso a su WhatsApp con esta conversación.', dueno: !transferencia }
+  if (hay('factura', 'queja', 'reclam', 'devol', 'pagar', 'pago', 'tarjeta', 'efectivo', 'dueno', 'persona', 'humano', 'mayoreo'))
     return { texto: 'Eso lo confirma el dueño. Te paso a su WhatsApp con esta conversación para que no repitas nada.', dueno: true }
   if (hay('envio', 'entrega', 'domicilio', 'reparto', 'llevan', 'costo de env'))
-    return { texto: 'Tienes 3 opciones: entrega gratis en Bodega Aurrera Haciendas, DiDi o Activa. En DiDi y Activa pagas la mitad; con Activa, desde $17.50 según la distancia. Si tu compra alcanza, el envío es gratis.', ir: 'beneficios' }
+    return { texto: 'A domicilio cuesta $30 en el municipio de Aguascalientes, con compra mínima de $300, y es gratis desde 10 kg. También puedes recogerlo gratis en Bodega Aurrera Haciendas. A Jesús María cuesta $50. En otros municipios el dueño te confirma el precio.', ir: 'beneficios' }
+  if (hay('registr', 'mi cuenta', 'correo'))
+    return { texto: 'Registrarte es gratis y opcional: puedes pedir sin cuenta. Con tu correo tienes 5 % de descuento en compras de 10 kg o más y guardas tu historial.', ir: 'beneficios' }
+  if (hay('recom', 'referi', 'invit'))
+    return { texto: 'Si recomiendas Ahumakan y esa persona hace su primera compra, te llevas 1 kg gratis de Res + Pollo o de Pollo + Omega. Avísale al dueño por WhatsApp a quién recomendaste.', dueno: true }
   if (hay('frecuente', 'beneficio', 'descuento', 'promo'))
-    return { texto: 'Eres cliente frecuente si durante 3 meses compras al menos 2 veces al mes, o haces una compra grande cada 1 o 2 meses. Tu envío es gratis en el municipio de Aguascalientes, sin importar la distancia. En los demás municipios te descontamos 70 %.', ir: 'beneficios' }
+    return { texto: 'El envío es gratis desde 10 kg, y si recomiendas a alguien que compra te llevas 1 kg gratis. Con registro tienes 5 % de descuento en compras de 10 kg o más.', ir: 'beneficios' }
   if (hay('cuanto come', 'cuanto le doy', 'cuanto le toca', 'cantidad', 'porcion', 'racion', 'gramos', 'calcul'))
     return { texto: 'Depende de su peso, etapa y objetivo. La calculadora te lo dice en gramos.', ir: 'calculadora' }
   const visto = productos.find((x) => x.claves.some((c) => p.includes(c)))
@@ -27,7 +33,7 @@ export function responder(pregunta, productos) {
     return { texto: 'El kilo de Res + Pollo y de Pollo + Omega cuesta $60, Alto Rendimiento $90, Equino + Omega $95 y Ternera $110. También hay medios kilos y paquetes con regalo.', ir: 'formulas' }
   }
   if (hay('cocin', 'cocid', 'crud', 'hervir', 'sarten', 'microondas', 'como se da', 'como darlo', 'como lo doy', 'servir', 'prepar'))
-    return { texto: 'Descongélalo en el refrigerador de 12 a 24 horas. Crudo: sírvelo frío. Cocinado: séllalo de 3 a 5 minutos en sartén, sin condimentos. Después lávate las manos y lava el plato y lo que usaste.', ir: 'preparacion' }
+    return { texto: 'Descongélalo en el refrigerador 12 horas antes. Crudo: sírvelo frío. Cocinado: séllalo de 3 a 5 minutos en sartén, sin condimentos. Después lávate las manos y lava el plato y lo que usaste.', ir: 'preparacion' }
   if (hay('descongel', 'congel', 'dura', 'refri', 'conserv', 'caduc', 'guard'))
     return { texto: 'Congelado a -18 °C dura hasta 6 meses, y refrigerado de 0 a 4 °C hasta 4 días. Descongélalo en el refrigerador, no a temperatura ambiente.' }
   if (hay('croqueta', 'mezcl', 'cambi', 'transic', 'empez', 'mixt'))

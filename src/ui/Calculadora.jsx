@@ -6,6 +6,8 @@ import { ETAPAS, OBJETIVOS, calcularPorcion, mejorCompra } from '../lib/calculad
 import { pesos } from '../lib/pedido.js'
 import { Titulo } from './Piezas.jsx'
 
+// Los paquetes son de Res + Pollo o de Pollo + Omega.
+const delPaquete = { res: /^pk\d+$/, pollo: /-pollo$/ }
 const conPrecio = PRODUCTOS.filter((p) => p.tipo === 'formula' && p.variantes.length)
 const paquetes = PRODUCTOS.filter((p) => p.tipo === 'paquete').flatMap((p) => p.variantes)
 const num = (n) => Math.round(n).toLocaleString('es-MX')
@@ -23,7 +25,7 @@ export default function Calculadora({ perro, setPerro, sumar }) {
   const fija = etapa.cachorro || etapa.cuidado || !etapa.factor
   const usaMeta = !fija && metas[perro.objetivo] !== undefined
   const elegido = conPrecio.find((p) => p.id === formula)
-  const compra = r.gramos && mejorCompra((r.gramos * plazo) / 1000, formula === 'res' ? [...paquetes, ...elegido.variantes] : elegido.variantes)
+  const compra = r.gramos && mejorCompra((r.gramos * plazo) / 1000, [...paquetes.filter((v) => delPaquete[formula]?.test(v.id)), ...elegido.variantes])
   const dias = compra && Math.floor((compra.kg * 1000) / r.gramos)
   const barras = r.gramos && !fija && OBJETIVOS.map((o) => ({ ...o, g: calcularPorcion({ ...base, objetivo: o.id, meta: metas[o.id] }, CONFIG.kcalPorKg).gramos })).filter((o) => o.g)
   const tope = barras && Math.max(...barras.map((b) => b.g))
@@ -69,7 +71,7 @@ export default function Calculadora({ perro, setPerro, sumar }) {
             <p>{texto}. Son {compra.kg} kg y le duran {dias} días.</p>
             {dias >= 14 && <><div className="linea"><i style={{ width: `${((dias - CONFIG.diasAvisoAntes) / dias) * 100}%` }} /></div>
             <div className="extremos"><span>Hoy</span><span>Día {dias - CONFIG.diasAvisoAntes}: toca pedir</span><span>Día {dias}</span></div></>}
-            <div className="cierre"><b className="grande">{pesos(compra.precio)}</b><button type="button" className="boton" onClick={() => sumar(compra.items)}>Agregar</button></div>
+            <div className="cierre"><b className="grande">{pesos(compra.precio)}</b><button type="button" className="boton" onClick={() => sumar(compra.items, { 7: 1, 15: 2, 30: 4 }[plazo])}>Agregar</button></div>
           </div>
           {barras ? <div><h3>Si cambia su objetivo</h3><p>Gramos al día para el mismo perro.</p>
             <div className="barras">{barras.map((b) => <div key={b.id} className={b.id === perro.objetivo ? 'activa' : ''}><span>{b.texto}{metas[b.id] ? ` a ${metas[b.id]} kg` : ''}</span><div><i style={{ width: `${(b.g / tope) * 100}%` }} /></div><b>{num(b.g)} g</b></div>)}</div>

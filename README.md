@@ -13,23 +13,45 @@ npm run build   # genera dist/
 
 | Qué | Archivo |
 | --- | --- |
-| WhatsApp, kcal, reglas de envío, lluvia y festivo | `src/config.js` |
+| WhatsApp, kcal, envío, kilos para envío gratis y compra mínima | `src/config.js` |
 | Productos, precios, ingredientes | `src/datos.js` |
-| Tarifas del repartidor | `src/lib/envio.js` |
 | Fórmulas de la calculadora | `src/lib/calculadora.js` |
 | Respuestas del asistente | `src/lib/asistente.js` |
 | Razas | `src/razas.js` |
 | Comentarios publicados | `src/comentarios.js` |
 | Carrusel de videos | `src/videos.js` |
 
-Un producto con `variantes: []` muestra "Preguntar precio". La distancia se mide desde `punto` en `config.js`, con la ubicación del cliente o su dirección (OpenStreetMap).
+Un producto con `variantes: []` muestra "Preguntar precio".
 
-DiDi no tiene API pública de precios: llena `didi` en `config.js` con una tarifa basada en cotizaciones reales.
+`npm run build:previa` genera la versión sin base de datos ni reproductor de TikTok, para vistas previas con red cerrada.
 
-`npm run build:previa` genera la versión sin mapas ni reproductor de TikTok, para vistas previas con red cerrada.
+## Base de datos (Supabase)
+
+- `supabase/migrations/`: tablas, reglas y permisos. `supabase/pruebas/permisos.sql` las prueba y deshace todo al final.
+- Los precios y las reglas de envío se cambian en las tablas `productos` y `ajustes`; los de `src/` son el respaldo si no hay conexión.
+- La clave publicable de `src/lib/bd.js` puede ser pública. La clave secreta (`sb_secret_` o `service_role`) nunca va en este repo.
+- El registro es **opcional**. Quien no se registra puede pedir igual. Recompensa: `descuento_grande` en `ajustes`.
+- Un pedido entra como `pendiente` y cuenta para cliente frecuente cuando pasa a `confirmado`.
+- Para dar acceso de dueño: que se registre en la página y ejecutar en el SQL Editor
+  `insert into privado.duenos select id from auth.users where email = 'correo@del-dueno';`
+
+## Agenda y panel del dueño
+
+- Cada zona tiene su día en la tabla `zonas` (1 = lunes). Horario, entregas por hora y por día están en `ajustes`.
+- Un índice único impide dos clientes en el mismo horario. Un pedido sin confirmar aparta su hora 24 horas.
+- Al confirmar un pedido que se repite, la base aparta la siguiente fecha con la misma hora, o la más cercana libre.
+- El panel está en `/#dueno` y solo abre con la cuenta del dueño. En la vista previa muestra datos de ejemplo.
+
+## Pago por transferencia
+
+- La CLABE, el titular y el banco se escriben en la tabla `cobro` desde el Table Editor de Supabase. **Nunca en este repo ni en `src/`.**
+- Con los tres datos completos, la página ofrece transferencia. Si se borran, deja de ofrecerla.
+- Nadie puede cambiar la CLABE desde la página, ni con la cuenta del dueño.
+- La página no detecta el depósito: el dueño lo revisa en su banco y presiona "Marcar pagado".
 
 ## Pendiente
 
-- Supabase: clientes, pedidos, compras de los últimos 90 días y panel del dueño. Hoy el historial vive solo en el navegador del cliente.
-- Recordatorios de recompra.
+- Configurar SMTP y la URL del sitio en Supabase Auth: sin SMTP solo llegan correos al equipo del proyecto.
+- Snacks (faltan fotos), membresía VIP (en espera) y pagos con tarjeta.
+- Aviso de privacidad.
 - Quitar el campo "Solo para esta prueba" de `src/ui/Pedido.jsx` antes de publicar.

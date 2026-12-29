@@ -8,6 +8,7 @@ const preguntar = (p) => enlaceWhatsApp(CONFIG.whatsapp, `Hola, ¿qué precio ti
 
 function Accion({ producto, id, carrito, poner }) {
   if (!producto.variantes.length) return <a className="agregar" href={preguntar(producto)} target="_blank" rel="noreferrer">Preguntar precio</a>
+  if (producto.variantes.find((v) => v.id === id)?.agotado) return <button type="button" className="agregar" disabled>Agotado</button>
   const n = carrito[id] || 0
   return n ? <Contador n={n} nombre={producto.nombre} cambiar={(x) => poner(id, x)} />
     : <button type="button" className="agregar" onClick={() => poner(id, 1)}>Agregar</button>
@@ -35,13 +36,13 @@ const Lista = ({ tipo, ...r }) => PRODUCTOS.filter((p) => p.tipo === tipo).map((
 
 export const Formulas = (r) => (
   <section id="formulas" className="seccion primera">
-    <Titulo texto={`Entrega gratis en ${CONFIG.punto.nombre}. A domicilio pagas la mitad, o nada si tu compra alcanza.`}>Elige su fórmula</Titulo>
+    <Titulo texto={`Entrega gratis en ${CONFIG.punto.nombre}. A domicilio cuesta ${pesos(CONFIG.envioFijo)}, y es gratis desde ${CONFIG.envioGratisKg} kg.`}>Elige su fórmula</Titulo>
     <div className="formulas"><Lista tipo="formula" {...r} /></div>
   </section>
 )
 export const Otros = (r) => (
   <section id="paquetes" className="seccion">
-    <Titulo texto="Paquetes con medio kilo de regalo y envío gratis hasta 10 km, y complementos para su plato.">Paquetes y extras</Titulo>
+    <Titulo texto="Paquetes con medio kilo de regalo, de una fórmula o mitad y mitad, y complementos para su plato.">Paquetes y extras</Titulo>
     <div className="otros"><Lista tipo="paquete" {...r} /><Lista tipo="extra" {...r} /></div>
   </section>
 )

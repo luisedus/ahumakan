@@ -1,34 +1,23 @@
 import { describe, it, expect } from 'vitest'
-import { tarifaRepartidor as t, opcionesEnvio, compraParaGratis, nivelCliente, tarifaDidi, distanciaKm } from '../src/lib/envio.js'
+import { opcionesEnvio, nivelCliente, descuentoCompra } from '../src/lib/envio.js'
 import { calcularPorcion, mejorCompra } from '../src/lib/calculadora.js'
-import { resumen, mensajePedido, pesos } from '../src/lib/pedido.js'
+import { resumen, mensajePedido, pesos, telefonoValido } from '../src/lib/pedido.js'
 import { responder } from '../src/lib/asistente.js'
 import { CONFIG } from '../src/config.js'
+import { diaSemana, horariosDe, horaTexto, hoy, sumarDias } from '../src/lib/agenda.js'
 import { PRODUCTOS, VARIANTES } from '../src/datos.js'
 const op = (...ids) => ids.map((i) => VARIANTES[i])
 
 describe('envío', () => {
-  it('sigue la tabla de Activa', () => {
-    expect([0.5, 1.5, 1.6, 3, 3.1, 5.5, 5.6, 8, 8.1, 10].map((k) => t(k))).toEqual([35, 35, 40, 40, 50, 50, 60, 60, 70, 70])
-    expect(t(10.1)).toBe(75); expect(t(12)).toBe(80); expect(t(0)).toBe(null)
-    expect(t(2, { lluvia: true, festivo: true })).toBe(80)
+  const casa = (x) => opcionesEnvio(x, CONFIG)[1].cliente
+  it('cobra $30 parejo y es gratis desde 10 kg', () => {
+    expect([1, 9.5, 10, 10.5].map((kg) => casa({ kg }))).toEqual([30, 30, 0, 0])
+    expect([casa({ kg: 6.5, municipio: 'Jesús María' }), casa({ kg: 10.5, municipio: 'Jesús María' }), casa({ kg: 10.5, municipio: 'Calvillo' })]).toEqual([50, 0, null])
+    expect(opcionesEnvio({ kg: 1, municipio: 'Calvillo' }, CONFIG)[0].cliente).toBe(0)
   })
-  const activa = (x, c = CONFIG) => opcionesEnvio(x, c)[2].cliente
-  const frec = { frecuente: true }
-  it('ofrece las tres entregas con su descuento', () => {
-    expect(opcionesEnvio({ km: 2, subtotal: 60 }, CONFIG).map((o) => [o.id, o.cliente])).toEqual([['punto', 0], ['didi', null], ['activa', 20]])
-    expect([activa({ km: 1, subtotal: 60 }), activa({ km: 9, subtotal: 349 }), activa({ km: 9, subtotal: 350 }), activa({ subtotal: 60 })]).toEqual([17.5, 35, 0, null])
-    expect([35, 40, 50, 60, 70].map((x) => compraParaGratis(x, CONFIG))).toEqual([175, 200, 250, 300, 350])
-    expect(activa({ km: 10, subtotal: 370 })).toBe(0)
-  })
-  it('da gratis al frecuente en Aguascalientes y 70 % en otro municipio', () => {
-    expect([1, 12, 30].map((km) => activa({ km, subtotal: 60, nivel: frec }))).toEqual([0, 0, 0])
-    expect(activa({ km: 12, municipio: 'Jesús María', subtotal: 60, nivel: frec })).toBe(24)
-    expect(activa({ km: 12, municipio: 'Jesús María', subtotal: 60 })).toBe(40)
-  })
-  it('usa la tarifa de DiDi cuando existe', () => {
-    const c = { ...CONFIG, didi: { minimo: 30, base: 20, porKm: 5 } }
-    expect(tarifaDidi(1, c.didi)).toBe(30); expect(opcionesEnvio({ km: 6, subtotal: 60 }, c)[1].cliente).toBe(25)
+  it('premia el registro en compras grandes', () => {
+    const d = (kg, cliente, registrado) => descuentoCompra({ envio: { cliente }, kg, subtotal: 590, nivel: { registrado } }, CONFIG)
+    expect([d(10.5, 0, true), d(9.5, 0, true), d(10.5, null, true), d(10.5, 0, false)]).toEqual([29.5, 0, 0, 0])
   })
   it('reconoce al cliente frecuente', () => {
     const hoy = 1e13
@@ -42,7 +31,6 @@ describe('envío', () => {
     expect(n([[45, 6.5], [100, 6.5]]).frecuente).toBe(false); expect(n([[45, 7], [100, 7]]).frecuente).toBe(true)
     expect(n([]).frecuente).toBe(false)
   })
-  it('mide distancia', () => expect(distanciaKm({ lat: 21, lng: -102 }, { lat: 21.01, lng: -102 })).toBeCloseTo(1.445, 2))
 })
 describe('calculadora', () => {
   const c = (x) => calcularPorcion({ peso: 25, etapa: 'adulto', ...x }, 1850)
@@ -70,11 +58,12 @@ describe('calculadora', () => {
   })
 })
 describe('pedido y asistente', () => {
+  it('entiende teléfonos', () => expect(['449 203 8841', '+52 449-203-8841', '5214492038841', '5512345678', '123', undefined].map(telefonoValido)).toEqual(['4492038841', '4492038841', '4492038841', '5512345678', null, null]))
   it('suma y redacta el mensaje', () => {
     const r = resumen({ 'res-1': 3, 'ternera-1': 1, x: 2 }, VARIANTES)
     expect(r).toMatchObject({ subtotal: 290, kg: 4, piezas: 4 })
-    const m = mensajePedido({ ...r, envio: opcionesEnvio({ km: 2, subtotal: 290 }, CONFIG)[2], datos: { nombre: 'Ana', direccion: 'Calle 1', municipio: 'Aguascalientes' } })
-    expect(m).toContain('Total: $290'); expect(m).toContain('Envío: gratis')
+    const m = mensajePedido({ ...r, envio: opcionesEnvio({ kg: 4 }, CONFIG)[1], datos: { nombre: 'Ana', direccion: 'Calle 1', municipio: 'Aguascalientes' } })
+    expect(m).toContain('Total: $320'); expect(m).toContain('Envío: $30')
     expect(pesos(17.5)).toBe('$17.50'); expect(pesos(1180)).toBe('$1,180')
   })
   it('contesta lo que sabe y escala lo demás', () => {
@@ -83,10 +72,21 @@ describe('pedido y asistente', () => {
     expect(r('mi perro es alérgico al pollo').producto).toBe('equino')
     expect(r('¿Me lo traen hoy?').dueno).toBe(true); expect(r('¿cuánto tarda?').texto).toContain('puede variar'); expect(r('¿puedo pagar con tarjeta?').dueno).toBe(true)
     expect(r('mi perro tiene diarrea').texto).toContain('veterinario')
-    expect(r('¿cuánto cuesta el envío?').texto).toContain('$17.50')
+    expect(r('¿cuánto cuesta el envío?').texto).toContain('$30')
     expect(r('¿cuánto come al día?').ir).toBe('calculadora')
     expect(r('¿qué beneficios hay?').ir).toBe('beneficios'); expect(r('precio alto rendimiento').texto).toContain('$90')
-    expect(r('precio del sazonador').dueno).toBe(true)
+    expect(r('precio del sazonador').texto).toContain('$80')
     expect(r('asdf qwer').dueno).toBe(true)
+  })
+})
+describe('agenda', () => {
+  it('ofrece 20 horarios por día en el día de su zona', () => {
+    const l = horariosDe(1, '2026-12-28', CONFIG)
+    expect([...new Set(l.map((x) => x.dia))]).toEqual(['2027-01-04', '2027-01-11', '2027-01-18'])
+    expect([l.length, l[0].hora, l[1].hora, l[19].hora]).toEqual([60, '14:00', '14:20', '20:20'])
+  })
+  it('maneja fechas de Aguascalientes', () => {
+    expect(hoy(Date.parse('2026-12-29T05:59:00Z'))).toBe('2026-12-28'); expect(diaSemana('2027-01-03')).toBe(7)
+    expect(sumarDias('2026-12-31', 1)).toBe('2027-01-01'); expect(horaTexto('14:20:00')).toBe('2:20 pm')
   })
 })
