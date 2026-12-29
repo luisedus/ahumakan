@@ -29,7 +29,7 @@ export function useCuenta() {
     const [a, b, d] = await Promise.all([
       c.from('clientes').select('correo,nombre,telefono,direccion,municipio,avisar').eq('id', uid).maybeSingle(),
       c.from('pedidos').select('id,folio,estado,total,kg,creado_en,pedido_productos(producto_id,cantidad)').eq('cliente_id', uid).order('creado_en').limit(200),
-      c.from('perros').select('nombre,raza,peso,etapa,meses,objetivo').eq('cliente_id', uid).maybeSingle(),
+      c.from('perros').select('nombre,raza,peso,etapa,meses,anios,objetivo').eq('cliente_id', uid).maybeSingle(),
     ])
     setCliente(a.data)
     setPerro(d.data)

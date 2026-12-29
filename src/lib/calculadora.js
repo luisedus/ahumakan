@@ -16,6 +16,20 @@ export const ETAPAS = [
 // Etapa de un cachorro según su edad exacta en meses. A los 4 y 12 meses empieza la etapa siguiente.
 export const mesesValidos = (m) => Number.isInteger(+m) && +m >= 2 && +m <= 18
 export const etapaCachorro = (m) => (m < 4 ? 'cachorro1' : m < 12 ? 'cachorro2' : 'cachorro3')
+export const aniosValidos = (a) => Number.isInteger(+a) && +a >= 1 && +a <= 25
+const esCachorro = (etapa) => /^cachorro/.test(etapa)
+// 'de 5 meses', 'de 3 años' o vacío si no la escribió.
+export function edadTexto({ etapa, meses, anios }) {
+  if (esCachorro(etapa)) return mesesValidos(meses) ? `de ${+meses} meses` : ''
+  return aniosValidos(anios) ? `de ${+anios} ${+anios === 1 ? 'año' : 'años'}` : ''
+}
+// Avisa si los años no van con la etapa elegida. La etapa la decide el cliente.
+export function sugerirEtapa({ etapa, anios }) {
+  if (!aniosValidos(anios)) return null
+  if ((etapa === 'adulto' || etapa === 'entero') && +anios >= 7) return { etapa: 'tranquilo', texto: 'Desde los 7 años suele gastar menos energía.', boton: 'Cambiar a Senior' }
+  if (etapa === 'tranquilo' && +anios < 7) return { etapa: 'adulto', texto: 'Senior es desde los 7 años.', boton: 'Cambiar a Adulto esterilizado' }
+  return null
+}
 export const OBJETIVOS = [
   { id: 'mantener', texto: 'Mantener' },
   { id: 'bajar', texto: 'Bajar' },

@@ -3,7 +3,7 @@ import { VARIANTES, foto } from '../datos.js'
 import { CONFIG } from '../config.js'
 import { MUNICIPIOS, descuentoCompra, opcionesEnvio } from '../lib/envio.js'
 import { guardarPedido, nuevoId, pagarAlRecibir, pagarEnLinea, pagarPorTransferencia } from '../lib/bd.js'
-import { calcularPorcion } from '../lib/calculadora.js'
+import { calcularPorcion, edadTexto } from '../lib/calculadora.js'
 import { enlaceWhatsApp, mensajePedido, pesos, resumen, telefonoValido } from '../lib/pedido.js'
 import { REPETIR, fechaTexto, horaTexto } from '../lib/agenda.js'
 import Pago from './Pago.jsx'
@@ -50,7 +50,7 @@ export default function Pedido({ carrito, poner, datos, setDatos, nivel, prueba,
   const { id } = intento.current
   const texto = (apartado) => mensajePedido({ ...r, envio, descuento, folio: id.slice(0, 6).toUpperCase(),
     cita: { zona: zona && zona.nombre, cuando: agendado ? `${fechaTexto(cita.dia)}, ${horaTexto(cita.hora)}${apartado ? '' : ' (por confirmar)'}` : conAgenda ? 'por confirmar' : '', repetir: repetir ? REPETIR.find(([n]) => n === repetir)[1].toLowerCase() : '' },
-    datos: { ...datos, municipio, pago: formas.length > 1 ? formas.find(([k]) => k === pago)[3] : '', perro: datos.conPerro ? `${perro.nombre?.trim() ? `${perro.nombre.trim()}, ` : ''}${perro.raza}, ${perro.peso} kg` : '' } })
+    datos: { ...datos, municipio, pago: formas.length > 1 ? formas.find(([k]) => k === pago)[3] : '', perro: datos.conPerro ? `${perro.nombre?.trim() ? `${perro.nombre.trim()}, ` : ''}${perro.raza}${edadTexto(perro) && ` ${edadTexto(perro)}`}, ${perro.peso} kg` : '' } })
   const enviar = async () => {
     // La ventana se abre en el toque para que el navegador no la bloquee. Si va a pagar antes, primero ve los datos aquí.
     const ventana = pago === 'entrega' ? window.open('', '_blank') : null

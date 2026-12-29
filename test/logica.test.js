@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { opcionesEnvio, nivelCliente, descuentoCompra } from '../src/lib/envio.js'
-import { calcularPorcion, etapaCachorro, mejorCompra, mesesValidos } from '../src/lib/calculadora.js'
+import { aniosValidos, calcularPorcion, edadTexto, etapaCachorro, mejorCompra, mesesValidos, sugerirEtapa } from '../src/lib/calculadora.js'
 import { resumen, mensajePedido, pesos, telefonoValido } from '../src/lib/pedido.js'
 import { responder } from '../src/lib/asistente.js'
 import { CONFIG } from '../src/config.js'
@@ -47,6 +47,11 @@ describe('calculadora', () => {
   it('ubica al cachorro por su mes exacto', () => {
     expect([2, 3, 4, 11, 12, 18].map(etapaCachorro)).toEqual(['cachorro1', 'cachorro1', 'cachorro2', 'cachorro2', 'cachorro3', 'cachorro3'])
     expect([1, 2, 18, 19, 3.5, '', undefined].map(mesesValidos)).toEqual([false, true, true, false, false, false, false])
+  })
+  it('usa los años de los adultos', () => {
+    expect([0, 1, 25, 26, 2.5, ''].map(aniosValidos)).toEqual([false, true, true, false, false, false])
+    expect([edadTexto({ etapa: 'adulto', anios: '1' }), edadTexto({ etapa: 'entero', anios: 3, meses: 5 }), edadTexto({ etapa: 'cachorro2', meses: 5, anios: 3 }), edadTexto({ etapa: 'adulto' })]).toEqual(['de 1 año', 'de 3 años', 'de 5 meses', ''])
+    expect([['adulto', 6], ['adulto', 7], ['tranquilo', 6], ['tranquilo', 9], ['trabajo', 9]].map(([etapa, anios]) => sugerirEtapa({ etapa, anios })?.etapa || null)).toEqual([null, 'tranquilo', 'adulto', null, null])
   })
   it('sigue los factores de la guía del dueño', () => {
     const k = (etapa) => Math.round((c({ etapa }).kcal / (70 * 25 ** 0.75)) * 100) / 100
