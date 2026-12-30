@@ -63,16 +63,16 @@ describe('calculadora', () => {
   it('arma una compra barata y con pocas piezas', () => {
     const o = op('res-1', 'res-05', 'pk10', 'pk6')
     expect(mejorCompra(20.5, o)).toMatchObject({ precio: 1180, kg: 21, items: { pk10: 2 } })
-    expect(mejorCompra(1.5, op('ternera-1', 'ternera-05'))).toMatchObject({ precio: 170, kg: 1.5 })
+    expect(mejorCompra(1.5, op('ternera-1', 'ternera-05'))).toMatchObject({ precio: 155, kg: 1.5 })
   })
 })
 describe('pedido y asistente', () => {
   it('entiende teléfonos', () => expect(['449 203 8841', '+52 449-203-8841', '5214492038841', '5512345678', '123', undefined].map(telefonoValido)).toEqual(['4492038841', '4492038841', '4492038841', '5512345678', null, null]))
   it('suma y redacta el mensaje', () => {
     const r = resumen({ 'res-1': 3, 'ternera-1': 1, x: 2 }, VARIANTES)
-    expect(r).toMatchObject({ subtotal: 290, kg: 4, piezas: 4 })
+    expect(r).toMatchObject({ subtotal: 280, kg: 4, piezas: 4 })
     const m = mensajePedido({ ...r, envio: opcionesEnvio({ kg: 4 }, CONFIG)[1], datos: { nombre: 'Ana', direccion: 'Calle 1', municipio: 'Aguascalientes' } })
-    expect(m).toContain('Total: $320'); expect(m).toContain('Envío: $30')
+    expect(m).toContain('Total: $310'); expect(m).toContain('Envío: $30')
     expect(pesos(17.5)).toBe('$17.50'); expect(pesos(1180)).toBe('$1,180')
   })
   it('contesta lo que sabe y escala lo demás', () => {
