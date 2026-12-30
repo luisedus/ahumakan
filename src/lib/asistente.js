@@ -31,7 +31,7 @@ export function responder(pregunta, productos, pagos = {}) {
     if (visto) return visto.variantes.length
       ? { texto: `${visto.nombre}: ${visto.variantes.map((v) => `${v.presentacion} ${pesos(v.precio)}`).join(', ')}.`, producto: visto.id }
       : { texto: `El precio de ${visto.nombre} te lo confirma el dueño.`, dueno: true }
-    return { texto: 'El kilo de Res + Pollo y de Pollo + Omega cuesta $60, Alto Rendimiento $90, Equino + Omega $95 y Ternera $110. También hay medios kilos y paquetes con regalo.', ir: 'formulas' }
+    return { texto: `Precio por kilo: ${productos.filter((x) => x.tipo === 'formula' && x.variantes.length).map((x) => `${x.nombre} ${pesos(x.variantes[0].precio)}`).join(', ')}. También hay medios kilos y paquetes con regalo.`, ir: 'formulas' }
   }
   if (hay('cocin', 'cocid', 'crud', 'hervir', 'sarten', 'microondas', 'como se da', 'como darlo', 'como lo doy', 'servir', 'prepar'))
     return { texto: 'Descongélalo en el refrigerador 12 horas antes. Crudo: sírvelo frío. Cocinado: séllalo de 3 a 5 minutos en sartén, sin condimentos. Después lávate las manos y lava el plato y lo que usaste.', ir: 'preparacion' }

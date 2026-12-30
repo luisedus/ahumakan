@@ -77,7 +77,7 @@ describe('pedido y asistente', () => {
   })
   it('contesta lo que sabe y escala lo demás', () => {
     const r = (q) => responder(q, PRODUCTOS)
-    expect(r('¿Cuánto cuesta la ternera?').texto).toContain('$110')
+    expect(r('¿Cuánto cuesta la ternera?').texto).toContain('$100'); expect(r('¿qué precio tienen?').texto).toContain('Ternera $100')
     expect(r('mi perro es alérgico al pollo').producto).toBe('equino')
     expect(r('¿Me lo traen hoy?').dueno).toBe(true); expect(r('¿cuánto tarda?').texto).toContain('puede variar'); expect(r('¿puedo pagar con tarjeta?').dueno).toBe(true)
     expect(r('mi perro tiene diarrea').texto).toContain('veterinario')
