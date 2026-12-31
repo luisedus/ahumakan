@@ -26,7 +26,7 @@ export default function Dudas({ charla, setCharla, cerrar, ir }) {
         })}
         <div ref={fin} />
       </div>
-      <div className="chips sugeridas">{['¿Cuánto cuesta el envío?', '¿Cómo se lo doy?', 'No puede comer pollo'].map((q) => <button type="button" key={q} onClick={() => enviar(q)}>{q}</button>)}</div>
+      <div className="chips sugeridas">{['¿Cuánto cuesta el envío?', '¿Cómo puedo pagar?', '¿Cómo se lo doy?', 'No puede comer pollo'].map((q) => <button type="button" key={q} onClick={() => enviar(q)}>{q}</button>)}</div>
       <form className="escribir" onSubmit={(e) => { e.preventDefault(); enviar(texto) }}><label htmlFor="duda" className="oculto">Tu duda</label><input id="duda" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Escribe tu duda" autoComplete="off" /><button className="boton">Enviar</button></form>
     </Panel>
   )

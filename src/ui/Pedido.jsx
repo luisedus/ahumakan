@@ -32,7 +32,7 @@ export default function Pedido({ carrito, poner, datos, setDatos, nivel, prueba,
   const agendado = zona && cita.dia && cita.hora
   const repetir = agendado ? datos.repetir || 0 : 0
   // Sin envío definido no hay total que transferir.
-  const formas = [['entrega', 'Al recibir', 'Lo acuerdas con el dueño', 'al recibir'], ['mercadopago', 'Pagar ahora', 'Tarjeta, transferencia u OXXO con Mercado Pago', 'en línea con Mercado Pago'], ['transferencia', 'Transferencia', 'Desde la app de tu banco', 'transferencia']].filter(([k]) => k === 'entrega' || (CONFIG.pagos[k] && envio && envio.cliente !== null))
+  const formas = [['entrega', 'Al recibir', 'En efectivo', 'en efectivo al recibir'], ['mercadopago', 'Pagar ahora', 'Tarjeta, transferencia u OXXO con Mercado Pago', 'en línea con Mercado Pago'], ['transferencia', 'Transferencia', 'Desde la app de tu banco', 'transferencia']].filter(([k]) => k === 'entrega' || (CONFIG.pagos[k] && envio && envio.cliente !== null))
   const pago = formas.some(([k]) => k === datos.pago) ? datos.pago : 'entrega'
   const escribir = (k) => (e) => setDatos({ ...datos, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
   const faltaMinimo = domicilio ? CONFIG.compraMinima - r.subtotal : 0

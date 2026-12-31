@@ -87,6 +87,17 @@ describe('pedido y asistente', () => {
     expect(r('precio del sazonador').texto).toContain('$80')
     expect(r('asdf qwer').dueno).toBe(true)
   })
+  it.each([
+    ['¿Tienen productos veganos?', 'llevan carne'], ['¿Trae hueso?', 'hueso molido'], ['¿Trae conservadores?', 'No lleva conservadores'], ['¿Qué llevan las fórmulas?', 'vísceras'],
+    ['¿Llegan a Jesús María?', '$50'], ['¿Llegan a Calvillo?', 'Calvillo'], ['¿Cuál es la compra mínima?', '$300'], ['¿Dónde están ubicados?', 'Bodega Aurrera'], ['¿Puedo recogerlo?', 'Bodega Aurrera'],
+    ['¿Entregan los domingos?', 'no entregamos'], ['¿Entregan el martes?', 'no entregamos'], ['¿Entregan los miércoles?', 'zona Centro'], ['¿Qué día entregan en la zona norte?', 'los lunes'], ['¿Qué día entregan en mi zona?', 'Oriente los sábados'],
+    ['¿Puedo pedir cada quincena?', 'cada 2'], ['¿Puedo cancelar mi pedido?', 'folio'], ['¿Puedo cambiar la hora?', 'folio'],
+    ['¿Cuánto dura en el refrigerador?', '4 días'], ['¿Cuánto dura congelado?', '6 meses'], ['¿Cómo hago el cambio de croquetas?', '25 %'],
+    ['¿Sirve para cachorros?', '2 meses'], ['¿Tienen snacks?', '$80'], ['¿Esto cura el cáncer?', 'no cura'], ['Hola', 'Hola. Pregúntame'], ['Muchas gracias', 'Con gusto'],
+    ['Aceptan efectivo?', 'en efectivo'], ['¿Es seguro pagar en línea?', 'Mercado Pago, así que'], ['¿Qué formas de pago usan?', 'cualquier tarjeta'],
+    ['¿Cuánto come mi perro al día?', 'calculadora'], ['¿Cuánto cuesta el envío?', '$30'], ['Mi perro está enfermo', 'veterinario'],
+    ['¿Cómo hago el cambio en 7 días?', '25 %'], ['¿Entregan en el centro?', 'los miércoles'], ['¿Puedo cambiar el día?', 'folio'],
+  ])('contesta %s', (q, x) => expect(responder(q, PRODUCTOS, { mercadopago: true }).texto).toContain(x))
 })
 describe('agenda', () => {
   it('ofrece 20 horarios por día en el día de su zona', () => {
