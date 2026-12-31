@@ -19,6 +19,12 @@ export function responder(pregunta, productos, pagos = {}) {
     return { texto: 'Es alimento, no un medicamento: no cura enfermedades. Si tu perro tiene un problema de salud, revísalo con tu médico veterinario.' }
   if (hay('vegan', 'vegetarian', 'sin carne'))
     return { texto: 'No, todas nuestras fórmulas llevan carne. También llevan verduras, como camote, zanahoria y espinaca.', ir: 'formulas' }
+  if (hay('gato', 'gatit', 'felin', 'minino'))
+    return { texto: 'No, nuestras fórmulas son solo para perros. Los gatos necesitan otra nutrición.' }
+  if (hay('no le gust', 'no se lo come', 'no se lo quiere', 'no lo quiere', 'no quiere comer', 'no lo come', 'lo rechaz', 'si no le gusta'))
+    return { texto: 'Séllalo un poco en sartén para despertar el aroma, o agrégale nuestro sazonador de salmón o de res. Si deja de comer por completo o se ve decaído, llévalo a tu veterinario.', ir: 'preparacion', dueno: true }
+  if (/lleg.*descongel/.test(p) || hay('mal estado', 'roto', 'rota', 'perforad', 'echado a perder', 'garantia', 'reembolso'))
+    return { texto: 'Revísalo al recibirlo. Si llega roto o descongelado, mándale una foto al dueño por WhatsApp en ese momento: te lo repone o te devuelve tu dinero.', dueno: true }
   if (hay('hueso')) return { texto: 'No lleva hueso molido.', ir: 'formulas' }
   if (hay('conservador', 'quimic', 'colorante')) return { texto: 'No lleva conservadores, químicos ni colorantes. Por eso se mantiene congelado.' }
   if (hay('snack', 'premio', 'higadito', 'patita'))
@@ -27,7 +33,7 @@ export function responder(pregunta, productos, pagos = {}) {
     return { texto: 'BARF es comida natural y cruda. No es solo carne: lleva vísceras, verduras y omega. Cada fórmula muestra sus ingredientes.', ir: 'formulas' }
   // Pedidos ya hechos
   if (hay('cancel') || (hay('cambi', 'mover', 'modific') && hay('pedido', 'hora', 'el dia', 'mi dia', 'direccion', 'fecha')))
-    return { texto: 'Escríbele al dueño por WhatsApp con tu nombre y tu folio, y él lo cambia o lo cancela.', dueno: true }
+    return { texto: 'Puedes cambiarlo o cancelarlo hasta 24 horas antes de tu entrega. Escríbele al dueño por WhatsApp con tu nombre y tu folio.', dueno: true }
   if (hay('quincena', 'cada semana', 'cada mes', 'semanal', 'mensual', 'suscri', 'repetir', 'recurrente', 'automatic', 'cada 2', 'cada dos'))
     return { texto: 'Sí. Al hacer tu pedido eliges repetirlo cada semana, cada 2 o cada 4 semanas, y apartamos tu mismo día y hora. Pagas en cada entrega y puedes cancelar cuando quieras.' }
   // Pagos
@@ -39,7 +45,7 @@ export function responder(pregunta, productos, pagos = {}) {
       : { texto: `Al recibir pagas en efectivo. ${pagos.transferencia ? 'También puedes elegir transferencia en tu pedido y te damos los datos.' : 'Otra forma de pago te la confirma el dueño.'}`, dueno: !pagos.transferencia }
   // Entregas
   if (hay('minim')) return { texto: `A domicilio la compra mínima es de ${pesos(CONFIG.compraMinima)}. Si quieres menos, puedes recogerlo gratis en ${CONFIG.punto.nombre}.`, ir: 'beneficios' }
-  if (/llega.*congel/.test(p)) return { texto: 'Eso te lo confirma el dueño. Al recibirlo, guárdalo de inmediato en el congelador.', dueno: true }
+  if (/llega.*congel/.test(p)) return { texto: 'Sí, llega congelado. Guárdalo de inmediato en el congelador.' }
   const municipio = MUNICIPIOS.find((m) => m !== CONFIG.municipio && p.includes(limpiar(m)))
   if (municipio) return CONFIG.envioMunicipios[municipio]
     ? { texto: `Sí llegamos a ${municipio}. El envío cuesta ${pesos(CONFIG.envioMunicipios[municipio])} y es gratis desde ${CONFIG.envioGratisKg} kg. El dueño te confirma el día y la hora.` }

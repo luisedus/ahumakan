@@ -96,6 +96,8 @@ describe('pedido y asistente', () => {
     ['¿Sirve para cachorros?', '2 meses'], ['¿Tienen snacks?', '$80'], ['¿Esto cura el cáncer?', 'no cura'], ['Hola', 'Hola. Pregúntame'], ['Muchas gracias', 'Con gusto'],
     ['Aceptan efectivo?', 'en efectivo'], ['¿Es seguro pagar en línea?', 'Mercado Pago, así que'], ['¿Qué formas de pago usan?', 'cualquier tarjeta'],
     ['¿Cuánto come mi perro al día?', 'calculadora'], ['¿Cuánto cuesta el envío?', '$30'], ['Mi perro está enfermo', 'veterinario'],
+    ['¿Sirve para gatos?', 'solo para perros'], ['¿Qué pasa si llega en mal estado?', 'foto'], ['¿Y si me llega roto?', 'foto'], ['¿Llega congelado?', 'Sí, llega congelado'], ['Mi perro no se lo quiere comer', 'sartén'], ['¿Y si no le gusta?', 'sazonador'],
+    ['¿Hasta cuándo puedo cancelar mi pedido?', '24 horas'], ['¿Cómo guardo lo descongelado?', '4 días'], ['Mi perro está enfermo y no quiere comer', 'veterinario antes'],
     ['¿Cómo hago el cambio en 7 días?', '25 %'], ['¿Entregan en el centro?', 'los miércoles'], ['¿Puedo cambiar el día?', 'folio'],
   ])('contesta %s', (q, x) => expect(responder(q, PRODUCTOS, { mercadopago: true }).texto).toContain(x))
 })
